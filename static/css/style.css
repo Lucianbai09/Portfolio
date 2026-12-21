@@ -1,11 +1,22 @@
-/* Excalidraw's hand-drawn font (Virgil), self-hosted */
+/* Layers, each built on the ones above it:
+   1. tokens      font + the three color modes
+   2. base        reset and bare elements
+   3. drawn art   .sketch-box (hand-drawn boxes) and .doodle (line drawings)
+   4. frame       page column, navbar, footer, page titles
+   5-7. pages     home, memories, identity
+   8. responsive  768px (tablets/phones), 481-768px, 480px (phones) */
+
+
+/* ===== 1. tokens ===== */
+
+/* Excalidraw's hand-drawn font, self-hosted */
 @font-face {
     font-family: 'Virgil';
     src: url('/static/fonts/Virgil.woff2') format('woff2');
     font-display: swap;
 }
 
-/* variables — three color modes (light / brown / dark) override these */
+/* light by default; the Theme button cycles light -> brown -> dark */
 :root {
     --bg: #f7f7f7;
     --card-bg: #fafafa;
@@ -15,32 +26,53 @@
     --btn-hover: #f0f0f0;
 }
 
+.brown {
+    --bg: #eedbcf;
+    --card-bg: #d2bab0;
+    --text: #222;
+    --border-color: #846358;
+    --img-bg: #e6d3c7;
+    --btn-hover: rgba(255, 255, 255, 0.35);
+}
+
+.dark {
+    --bg: #000;
+    --card-bg: #0a0a0a;
+    --text: #f7f7f7;
+    --border-color: #f7f7f7;
+    --img-bg: #1a1a1a;
+    --btn-hover: #1f1f1f;
+}
+
+
+/* ===== 2. base ===== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
 html {
     scroll-behavior: smooth;
     overflow-x: hidden;
 }
 
-/* reset */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Virgil', 'Segoe Print', 'Comic Sans MS', cursive;
-}
-
 body {
+    font-family: 'Virgil', 'Segoe Print', 'Comic Sans MS', cursive;
     font-size: 18px;
+    color: var(--text);
     background-color: var(--bg);
-    /* rasterized from Banner3.svg — 12x smaller */
+    /* rasterized from Banner3.svg, 12x smaller */
     background-image: url('/static/images/Banner3.webp');
     background-size: contain;
     background-repeat: repeat-y;
     background-position: center top;
-    color: var(--text);
     transition: 0.2s ease;
 }
 
-a, p {
+a,
+p {
     line-height: 150%;
 }
 
@@ -49,18 +81,96 @@ a {
     text-decoration: none;
 }
 
-/* plain cards — everything else draws its box via .sketch-box */
-.fav-card,
-.timeline-item .timeline-card {
-    border: 2px solid var(--border-color);
-    background-color: var(--card-bg);
+/* buttons, plus links dressed as one (.card-button) */
+button,
+.card-button {
+    font-family: inherit;
+    color: var(--text);
+    padding: 10px 22px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.1s;
 }
 
-.center_text {
-    width: fit-content;
-    margin: 20px auto;
-    text-align: center;
-    padding: 8px 24px;
+button:hover,
+.card-button:hover {
+    transform: scale(1.01);
+}
+
+
+/* ===== 3. drawn art ===== */
+
+/* .sketch-box: a hand-drawn box behind the element. The drawing and its
+   *-fill.svg mask two pseudo layers, so themes recolor them: ::before =
+   fill (--card-bg), ::after = stroke (--border-color). Set --sketch-stroke
+   / --sketch-fill with the sketch() macro (base.html), or in CSS when a
+   breakpoint or state swaps the drawing. --sketch-inset = overhang */
+.sketch-box {
+    isolation: isolate;
+    border: none;
+    background-color: transparent;
+}
+
+/* zero specificity: sticky elements (navbar, sidebar) keep their position */
+:where(.sketch-box) {
+    position: relative;
+}
+
+.sketch-box::before,
+.sketch-box::after {
+    content: "";
+    position: absolute;
+    inset: var(--sketch-inset, -6px);
+    z-index: -1;
+    pointer-events: none;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+}
+
+.sketch-box::before {
+    background-color: var(--card-bg);
+    -webkit-mask-image: var(--sketch-fill);
+    mask-image: var(--sketch-fill);
+}
+
+.sketch-box::after {
+    background-color: var(--border-color);
+    -webkit-mask-image: var(--sketch-stroke);
+    mask-image: var(--sketch-stroke);
+}
+
+button.sketch-box,
+.card-button.sketch-box {
+    --sketch-inset: -4px;
+}
+
+/* hover tint follows the drawn shape */
+button.sketch-box:hover::before,
+.card-button.sketch-box:hover::before {
+    background-image: linear-gradient(var(--btn-hover), var(--btn-hover));
+}
+
+/* .doodle: a line drawing (--doodle) inked in the theme's line color */
+.doodle {
+    background-color: var(--border-color);
+    -webkit-mask: var(--doodle) no-repeat center / contain;
+    mask: var(--doodle) no-repeat center / contain;
+}
+
+/* black ink reads better than the brown line color */
+.brown .doodle {
+    background-color: black;
+}
+
+
+/* ===== 4. frame ===== */
+
+.page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 20px;
 }
 
 /* navbar */
@@ -72,13 +182,29 @@ a {
     z-index: 1000;
 }
 
+.navbar.sketch-box {
+    --sketch-stroke: url('/static/svgs/Navbarbox.svg');
+    --sketch-fill: url('/static/svgs/Navbarbox-fill.svg');
+    --sketch-inset: -8px -14px;
+}
+
+/* shadow follows the drawn shape */
+.navbar.sketch-box::before {
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
+}
+
 .navbar-inner {
     padding: 12px 20px;
     gap: 40px;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: 28px;
 }
 
 .nav-brand {
@@ -97,12 +223,6 @@ a {
     font-size: 13px;
     opacity: 0.6;
     white-space: nowrap;
-}
-
-.nav-left {
-    display: flex;
-    align-items: center;
-    gap: 28px;
 }
 
 .nav-social {
@@ -130,36 +250,56 @@ a {
     font-weight: bold;
 }
 
-/* buttons */
-button {
-    color: var(--text);
-    padding: 10px 22px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: 0.1s;
+/* footer */
+.footer {
+    text-align: center;
+    padding: 15px 30px 12px;
+    margin: 20px auto;
+    width: fit-content;
 }
 
-button:hover {
-    transform: scale(1.01);
+.footer.sketch-box {
+    --sketch-inset: -8px -12px;
 }
 
-.bubbly_button {
-    font-size: 18px;
-    font-weight: bold;
+.footer-icons {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 5px;
 }
 
-/* page layout */
-.page {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 0 20px;
+.footer-copy {
+    font-size: 13px;
+    opacity: 0.4;
 }
 
-/* hero */
+/* page titles (Memories, Identity) */
+.page-title {
+    width: fit-content;
+    margin: 20px auto;
+    text-align: center;
+    padding: 8px 24px;
+}
+
+.page-title.sketch-box {
+    --sketch-inset: -14px -6px;
+}
+
+
+/* ===== 5. home ===== */
+
 .hero {
     padding: 90px 20px;
     text-align: center;
     margin: 30px 0;
+}
+
+/* shape lives here, not in the template, so the phone query can swap it */
+.hero.sketch-box {
+    --sketch-stroke: url('/static/svgs/Herobox.svg');
+    --sketch-fill: url('/static/svgs/Herobox-fill.svg');
+    --sketch-inset: -10px;
 }
 
 .hero h1 {
@@ -185,7 +325,37 @@ button:hover {
     text-decoration: underline;
 }
 
-/* home cards */
+/* pokemon (sprites.js): z-index -1 = above the fill, under text and stroke */
+.hero-sprite {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    image-rendering: pixelated;
+    transform-origin: 0 0;
+    will-change: transform;
+    pointer-events: none;
+    object-fit: none;
+    object-position: 50% 100%;
+}
+
+/* press-and-hold calls the pokemon: keep text selection out of the way,
+   and on touch screens the long-press loupe/callout too (iOS decides
+   before the hold kicks in, so it can't wait for .hero-calling) */
+.hero.hero-calling {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+@media (hover: none) {
+    .hero {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+}
+
+/* the two page cards */
 .home-cards-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -201,6 +371,10 @@ button:hover {
     transition: transform 0.2s ease;
 }
 
+.home-card.sketch-box {
+    --sketch-inset: -8px;
+}
+
 .home-card:hover {
     transform: translateY(-3px);
 }
@@ -213,16 +387,24 @@ button:hover {
     background-color: var(--img-bg);
 }
 
-/* card doodles — theme-colored masks, anchored bottom-right */
+.identity-card .home-card-img {
+    object-position: top;
+}
+
+.card-button {
+    align-self: flex-start;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: normal;
+}
+
+/* card doodles, anchored bottom-right */
 .card-doodle {
     position: absolute;
-    background-color: var(--border-color);
-    -webkit-mask: var(--doodle) no-repeat center / contain;
-    mask: var(--doodle) no-repeat center / contain;
     pointer-events: none;
 }
 
-.memory-doodle {
+.memories-doodle {
     --doodle: url('/static/svgs/Memoriesdrawing.svg');
     right: 16px;
     bottom: 15px;
@@ -239,14 +421,31 @@ button:hover {
     aspect-ratio: 585 / 360;
 }
 
-/* experience page layout */
-.experience-layout {
+
+/* ===== 6. memories ===== */
+
+/* the title doubles as the open/close-all toggle */
+.memories-title {
+    cursor: pointer;
+    user-select: none;
+}
+
+.memories-title.sketch-box {
+    --sketch-inset: -12px -6px;
+}
+
+.memories-title:hover::before {
+    background-image: linear-gradient(var(--btn-hover), var(--btn-hover));
+}
+
+.memories-layout {
     display: flex;
     gap: 20px;
     align-items: flex-start;
+    margin-bottom: 43px;
 }
 
-/* sidebar — the tab lists scroll so the drawn box stays put */
+/* sidebar: the lists scroll, not the aside, so the drawn box stays put */
 .timeline-nav {
     position: sticky;
     width: 160px;
@@ -258,16 +457,16 @@ button:hover {
     max-height: calc(100vh - 140px);
 }
 
-#tab-timeline,
-#tab-present {
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: none;
+/* squarish drawing on the shorter Present tab */
+.timeline-nav.sketch-box {
+    --sketch-stroke: url('/static/svgs/Sidebarbox1.svg');
+    --sketch-fill: url('/static/svgs/Sidebarbox1-fill.svg');
+    --sketch-inset: -8px;
 }
 
-#tab-timeline::-webkit-scrollbar,
-#tab-present::-webkit-scrollbar {
-    display: none;
+.timeline-nav.sketch-box.present-tab {
+    --sketch-stroke: url('/static/svgs/Sidebarbox2.svg');
+    --sketch-fill: url('/static/svgs/Sidebarbox2-fill.svg');
 }
 
 .timeline-nav-tabs {
@@ -286,6 +485,10 @@ button:hover {
     transition: opacity 0.15s;
 }
 
+.timeline-tab-btn.sketch-box {
+    --sketch-inset: -3px;
+}
+
 .timeline-tab-btn:hover {
     opacity: 0.75;
     transform: none;
@@ -293,6 +496,25 @@ button:hover {
 
 .timeline-tab-btn.active {
     opacity: 1;
+}
+
+/* active tab inverts inside the drawn shape */
+.timeline-tab-btn.sketch-box.active {
+    color: var(--bg);
+}
+
+.timeline-tab-btn.sketch-box.active::before {
+    background-color: var(--border-color);
+}
+
+.timeline-nav-list {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.timeline-nav-list::-webkit-scrollbar {
+    display: none;
 }
 
 .timeline-nav-year-link {
@@ -329,7 +551,7 @@ button:hover {
     background-color: var(--btn-hover);
 }
 
-/* timeline */
+/* timeline: center line, cards alternating either side of it */
 .timeline {
     position: relative;
     flex: 1;
@@ -362,6 +584,7 @@ button:hover {
     left: 50%;
 }
 
+/* dot on the line */
 .timeline-item::before {
     content: "";
     position: absolute;
@@ -380,31 +603,38 @@ button:hover {
     left: -5px;
 }
 
-.timeline-item .timeline-card {
+/* darker line and dots in brown mode */
+.brown .timeline::before,
+.brown .timeline-item::before {
+    background: #5a4238;
+}
+
+/* card: closed = scale(0.4) behind a drawn box; .box-open grows it in 3
+   steps while timeline.js swaps the box frames in sync */
+.timeline-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 4px;
-
-    /* box animation — 3-step scale synced with the drawn frames (memories.html) */
     height: 300px;
-    transform: scale(0.4);
-    margin-bottom: -180px;
-    position: relative;
-    cursor: pointer;
-
-    color: var(--text);
     padding: 10px 14px;
-    border-radius: 30px; /* matches the drawn box corner radius (~32 canvas units) */
-
+    margin-bottom: -180px;
+    color: var(--text);
+    background-color: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 30px; /* the drawn box's corner radius (~32 canvas units) */
+    cursor: pointer;
+    transform: scale(0.4);
     transition: transform 0.315s steps(3, end), margin-bottom 0.315s steps(3, end);
 }
 
-.timeline-item .timeline-card.box-open {
+.timeline-card.box-open {
     transform: scale(1);
     margin-bottom: 0;
     z-index: 2;
 }
 
+/* opens away from the center line */
 .timeline-item.left .timeline-card {
     transform-origin: top right;
 }
@@ -413,7 +643,7 @@ button:hover {
     transform-origin: top left;
 }
 
-/* drawn box overlay, shown while closed/animating */
+/* the drawn box frame, shown while closed or animating (.box-art) */
 .timeline-card-box {
     display: none;
     position: absolute;
@@ -428,7 +658,7 @@ button:hover {
     display: block;
 }
 
-/* while the drawing is showing, hide the card border (drawing has its own) */
+/* the drawing has its own border */
 .timeline-card.box-art {
     border-color: transparent;
 }
@@ -438,7 +668,7 @@ button:hover {
     background-color: transparent;
 }
 
-/* lid labels ride the lids; text ~2.2x since it's seen at scale(0.4) */
+/* labels ride the lids; text ~2.2x since it's seen at scale(0.4) */
 .timeline-card-label {
     position: absolute;
     inset: 0;
@@ -460,23 +690,12 @@ button:hover {
     right: 0;
     height: 50%;
     transform-origin: top center;
-
     display: flex;
     align-items: center;
     padding: 20px 34px;
     font-size: 34px;
     font-weight: bold;
     line-height: 1.25;
-}
-
-.label-title > span,
-.timeline-card h3,
-.timeline-card .timeline-desc {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
 }
 
 .label-meta {
@@ -486,7 +705,6 @@ button:hover {
     right: 0;
     height: 50%;
     transform-origin: bottom center;
-
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -523,7 +741,7 @@ button:hover {
     letter-spacing: 0.06em;
 }
 
-/* left cards: label text hugs the edge closest to the timeline line */
+/* left cards: label text hugs the edge closest to the line */
 .timeline-item.left .timeline-card-label {
     text-align: right;
 }
@@ -532,13 +750,24 @@ button:hover {
     justify-content: flex-end;
 }
 
+/* card content (open) */
+.timeline-card h3 {
+    line-height: 1.15;
+}
+
 .timeline-card p {
     line-height: 1.2;
     font-size: 16px;
 }
 
-.timeline-card h3 {
-    line-height: 1.15;
+.label-title > span,
+.timeline-card h3,
+.timeline-card .timeline-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .timeline-card .timeline-desc {
@@ -556,44 +785,22 @@ button:hover {
 }
 
 .timeline-image {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
     border-radius: 10px;
     background-color: var(--img-bg);
-    display: block;
 }
 
-/* placeholder drawing entries — theme-colored mask like .card-doodle */
 .timeline-doodle {
     width: 100%;
     height: 100%;
-    background-color: var(--border-color);
-    -webkit-mask: url('/static/images/drawing_timeline.png') no-repeat center / contain;
-    mask: url('/static/images/drawing_timeline.png') no-repeat center / contain;
 }
 
-/* footer */
-.footer {
-    text-align: center;
-    padding: 15px 30px 12px;
-    margin: 20px auto;
-    width: fit-content;
-}
 
-.footer-icons {
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    margin-bottom: 5px;
-}
+/* ===== 7. identity ===== */
 
-.footer-copy {
-    font-size: 13px;
-    opacity: 0.4;
-}
-
-/* favourites carousel */
 .fav-section {
     margin: 30px 0;
 }
@@ -605,6 +812,10 @@ button:hover {
     padding: 6px 20px;
 }
 
+.fav-section-title.sketch-box {
+    --sketch-inset: -8px -5px;
+}
+
 .fav-carousel {
     display: flex;
     align-items: center;
@@ -612,7 +823,7 @@ button:hover {
     gap: 12px;
 }
 
-/* drawn circle arrows */
+/* the drawn circle IS the button; -bold ink survives shrinking to ~40px */
 .carousel-btn {
     flex-shrink: 0;
     width: clamp(40px, 4.5vw, 44px);
@@ -621,6 +832,25 @@ button:hover {
     border-radius: 50%;
 }
 
+.carousel-btn.sketch-box {
+    --sketch-inset: 0;
+}
+
+.carousel-prev {
+    --sketch-stroke: url('/static/svgs/Leftcarouselarrow-bold.svg');
+    --sketch-fill: url('/static/svgs/Leftcarouselarrow-fill.svg');
+}
+
+.carousel-next {
+    --sketch-stroke: url('/static/svgs/Rightcarouselarrow-bold.svg');
+    --sketch-fill: url('/static/svgs/Rightcarouselarrow-fill.svg');
+}
+
+.brown .carousel-btn.sketch-box::after {
+    background-color: black;
+}
+
+/* fades while carousel.js swaps the shown cards */
 .carousel-track {
     display: flex;
     gap: 16px;
@@ -635,18 +865,20 @@ button:hover {
     flex: 0 1 280px;
     min-width: 0;
     height: 352px;
-    border-radius: 12px;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    background-color: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
     transition: transform 0.2s ease;
 }
 
-.fav-card--linked {
+.fav-card.linked {
     cursor: pointer;
 }
 
-.fav-card--linked:hover {
+.fav-card.linked:hover {
     transform: translateY(-3px);
 }
 
@@ -655,9 +887,9 @@ button:hover {
 }
 
 .fav-card.spotify-card iframe {
+    display: block;
     width: 100%;
     height: 100%;
-    display: block;
     border: none;
     border-radius: 12px;
 }
@@ -670,10 +902,10 @@ button:hover {
 }
 
 .fav-card-img img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
 }
 
 .fav-card-info {
@@ -698,45 +930,10 @@ button:hover {
     text-overflow: ellipsis;
 }
 
-/* color modes — Theme button cycles light → brown → dark (all pages) */
-.brown {
-    --bg: #eedbcf;
-    --card-bg: #d2bab0;
-    --text: #222;
-    --border-color: #846358;
-    --img-bg: #e6d3c7;
-    --btn-hover: rgba(255, 255, 255, 0.35);
-}
 
-.dark {
-    --bg: #000;
-    --card-bg: #0a0a0a;
-    --text: #f7f7f7;
-    --border-color: #f7f7f7;
-    --img-bg: #1a1a1a;
-    --btn-hover: #1f1f1f;
-}
+/* ===== 8. responsive ===== */
 
-/* memories header doubles as the open/close-all toggle */
-.memories-page .center_text {
-    cursor: pointer;
-    user-select: none;
-}
-
-/* darker timeline line + dots in brown mode */
-.brown .timeline::before,
-.brown .timeline-item::before {
-    background: #5a4238;
-}
-
-/* black ink for the doodles and carousel arrows in brown mode */
-.brown .card-doodle,
-.brown .timeline-doodle,
-.brown .carousel-btn.sketch-box::after {
-    background-color: black;
-}
-
-/* mobile (must match the 768 breakpoint in script.js) */
+/* tablets and phones (the 768 is repeated in carousel.js and sprites.js) */
 @media (max-width: 768px) {
     body {
         font-size: 16px;
@@ -746,9 +943,16 @@ button:hover {
         padding: 0 12px;
     }
 
+    /* frame: stacked navbar with its own drawing, smaller footer */
     .navbar {
         max-width: calc(100% - 24px);
         top: 8px;
+    }
+
+    .navbar.sketch-box {
+        --sketch-stroke: url('/static/svgs/Mobilenavbarbox.svg');
+        --sketch-fill: url('/static/svgs/Mobilenavbarbox-fill.svg');
+        --sketch-inset: -8px -10px;
     }
 
     .navbar-inner {
@@ -772,7 +976,27 @@ button:hover {
         padding: 6px 12px;
     }
 
-    /* home */
+    /* sized to keep the copy on one line */
+    .footer {
+        padding: 14px 12px 10px;
+        max-width: calc(100% - 24px);
+    }
+
+    .footer-icons {
+        gap: 18px;
+        margin-bottom: 4px;
+    }
+
+    .footer-icons svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .footer-copy {
+        font-size: 11px;
+    }
+
+    /* home: one card per row, kept near its drawing's ~1.35:1 aspect */
     .hero {
         margin: 30px 8px;
         padding: 45px 28px;
@@ -794,7 +1018,6 @@ button:hover {
         grid-template-columns: 1fr;
     }
 
-    /* keep the card near its drawn box's ~1.35:1 aspect (see letterbox note) */
     .home-card {
         padding: 16px 14px 20px;
         gap: 6px;
@@ -812,12 +1035,29 @@ button:hover {
         font-size: 14px;
     }
 
-    .home-card .bubbly_button {
+    .card-button {
         font-size: 15px;
         padding: 8px 16px;
     }
 
-    /* memories: hide sidebar, single-column timeline with the line on the left */
+    /* min() caps keep them inside the text pocket on wide single-column cards */
+    .memories-doodle {
+        width: min(42%, 200px);
+        right: 14px;
+        bottom: 18px;
+    }
+
+    .identity-doodle {
+        width: min(34%, 160px);
+        right: 28px;
+        bottom: 20px;
+    }
+
+    /* memories: no sidebar, one column with the line on the left */
+    .memories-layout {
+        margin-bottom: 40px;
+    }
+
     .timeline-nav {
         display: none;
     }
@@ -851,57 +1091,15 @@ button:hover {
         transform-origin: top left;
     }
 
-    /* identity: single carousel card, centered */
+    /* identity: one carousel card, centered */
     .carousel-track {
-        justify-content: center;
-    }
-
-    /* min() caps keep them inside the text pocket on wide single-column cards */
-    .memory-doodle {
-        width: min(42%, 200px);
-        right: 14px;
-        bottom: 18px;
-    }
-
-    .identity-doodle {
-        width: min(34%, 160px);
-        right: 28px;
-        bottom: 20px;
-    }
-
-    /* sized to keep the copy on one line */
-    .footer {
-        padding: 14px 12px 10px;
-        max-width: calc(100% - 24px);
-    }
-
-    .footer-icons {
-        gap: 18px;
-        margin-bottom: 4px;
-    }
-
-    .footer-icons svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .footer-copy {
-        font-size: 11px;
-    }
-}
-
-/* phones: square hero to match the Mobileherobox drawing (swapped in below) */
-@media (max-width: 480px) {
-    .hero {
-        aspect-ratio: 1;
-        display: flex;
-        flex-direction: column;
         justify-content: center;
     }
 }
 
 /* split-screen laptops: doodles centered in the pocket below the image
-   (16px card padding + 140px img), card text nudged off the drawn border */
+   (16px card padding + 140px img), card text nudged off the drawn border.
+   After the 768 block: .card-doodle's bottom must beat .memories-doodle's */
 @media (min-width: 481px) and (max-width: 768px) {
     /* span the pocket; the mask's center/contain centers the visible drawing */
     .card-doodle {
@@ -916,174 +1114,15 @@ button:hover {
     }
 }
 
-/* hand-drawn boxes: drawing + its *-fill.svg mask the two pseudo layers
-   (fill=--card-bg, stroke=--border-color). :where() keeps zero specificity
-   so the sticky navbar/sidebar rules still win */
-.sketch-box {
-    isolation: isolate;
-    border: none;
-    background-color: transparent;
-}
-
-:where(.sketch-box) {
-    position: relative;
-}
-
-.sketch-box::before,
-.sketch-box::after {
-    content: "";
-    position: absolute;
-    inset: var(--sketch-inset, -6px);
-    z-index: -1;
-    pointer-events: none;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-}
-
-/* interior fill (exact shape of the drawing) */
-.sketch-box::before {
-    background-color: var(--card-bg);
-    -webkit-mask-image: var(--sketch-fill);
-    mask-image: var(--sketch-fill);
-}
-
-/* the drawn stroke on top */
-.sketch-box::after {
-    background-color: var(--border-color);
-    -webkit-mask-image: var(--sketch-stroke);
-    mask-image: var(--sketch-stroke);
-}
-
-.navbar.sketch-box {
-    --sketch-stroke: url('/static/svgs/Navbarbox.svg');
-    --sketch-fill: url('/static/svgs/Navbarbox-fill.svg');
-    --sketch-inset: -8px -14px;
-}
-
-/* shadow follows the drawn shape */
-.navbar.sketch-box::before {
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
-}
-
-.footer.sketch-box {
-    --sketch-stroke: url('/static/svgs/Footerbox.svg');
-    --sketch-fill: url('/static/svgs/Footerbox-fill.svg');
-    --sketch-inset: -8px -12px;
-}
-
-/* heading boxes — identity headings get their shapes inline in the template */
-.fav-section-title.sketch-box {
-    --sketch-inset: -8px -5px;
-}
-
-.center_text.sketch-box {
-    --sketch-inset: -14px -6px;
-}
-
-.memories-page .center_text.sketch-box {
-    --sketch-stroke: url('/static/svgs/Memoriesbox.svg');
-    --sketch-fill: url('/static/svgs/Memoriesbox-fill.svg');
-    --sketch-inset: -12px -6px;
-}
-
-/* sidebar — squarish drawing on the shorter Present tab */
-.timeline-nav.sketch-box {
-    --sketch-stroke: url('/static/svgs/Sidebarbox1.svg');
-    --sketch-fill: url('/static/svgs/Sidebarbox1-fill.svg');
-    --sketch-inset: -8px;
-}
-
-.timeline-nav.sketch-box.present-tab {
-    --sketch-stroke: url('/static/svgs/Sidebarbox2.svg');
-    --sketch-fill: url('/static/svgs/Sidebarbox2-fill.svg');
-}
-
-.timeline-tab-btn.sketch-box {
-    --sketch-inset: -3px;
-}
-
-.timeline-tab-btn.sketch-box[data-tab="timeline"] {
-    --sketch-stroke: url('/static/svgs/Tabsbox1.svg');
-    --sketch-fill: url('/static/svgs/Tabsbox1-fill.svg');
-}
-
-.timeline-tab-btn.sketch-box[data-tab="present"] {
-    --sketch-stroke: url('/static/svgs/Tabsbox2.svg');
-    --sketch-fill: url('/static/svgs/Tabsbox2-fill.svg');
-}
-
-/* active tab inverts inside the drawn shape */
-.timeline-tab-btn.sketch-box.active {
-    color: var(--bg);
-}
-
-.timeline-tab-btn.sketch-box.active::before {
-    background-color: var(--border-color);
-}
-
-/* shape lives here so the phone query can swap it */
-.hero.sketch-box {
-    --sketch-stroke: url('/static/svgs/Herobox.svg');
-    --sketch-fill: url('/static/svgs/Herobox-fill.svg');
-    --sketch-inset: -10px;
-}
-
-.home-card.sketch-box {
-    --sketch-inset: -8px;
-}
-
-/* pokemon (sprites.js) — z:-1 = above fill, under text/stroke */
-.hero-sprite {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: -1;
-    image-rendering: pixelated;
-    transform-origin: 0 0;
-    will-change: transform;
-    pointer-events: none;
-    object-fit: none;
-    object-position: 50% 100%;
-}
-
-button.sketch-box {
-    --sketch-inset: -4px;
-}
-
-/* the drawn circle IS the button; -bold ink survives shrinking to ~40px */
-.carousel-btn.sketch-box {
-    --sketch-inset: 0;
-}
-
-.carousel-prev {
-    --sketch-stroke: url('/static/svgs/Leftcarouselarrow-bold.svg');
-    --sketch-fill: url('/static/svgs/Leftcarouselarrow-fill.svg');
-}
-
-.carousel-next {
-    --sketch-stroke: url('/static/svgs/Rightcarouselarrow-bold.svg');
-    --sketch-fill: url('/static/svgs/Rightcarouselarrow-fill.svg');
-}
-
-/* hover tint follows the drawn shape */
-button.sketch-box:hover::before,
-.memories-page .center_text.sketch-box:hover::before {
-    background-image: linear-gradient(var(--btn-hover), var(--btn-hover));
-}
-
-/* mobile: swap in the box drawn for the stacked navbar */
-@media (max-width: 768px) {
-    .navbar.sketch-box {
-        --sketch-stroke: url('/static/svgs/Mobilenavbarbox.svg');
-        --sketch-fill: url('/static/svgs/Mobilenavbarbox-fill.svg');
-        --sketch-inset: -8px -10px;
-    }
-}
-
-/* phones only: the square hero drawing (must match the 480px check in sprites.js) */
+/* phones: square hero with its own drawing (the 480 is repeated in sprites.js) */
 @media (max-width: 480px) {
+    .hero {
+        aspect-ratio: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
     .hero.sketch-box {
         --sketch-stroke: url('/static/svgs/Mobileherobox.svg');
         --sketch-fill: url('/static/svgs/Mobileherobox-fill.svg');

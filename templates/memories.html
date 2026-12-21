@@ -1,264 +1,75 @@
 {% extends "base.html" %}
 
-{% block body_class %}memories-page{% endblock %}
-
 {% block content %}
 
-<h1 class="center_text sketch-box" id="memories-header" title="Open/close all boxes">Memories</h1>
+<h1 class="page-title memories-title sketch-box" {{ sketch('Memoriesbox') }} title="Open/close all boxes">Memories</h1>
 
-<div class="experience-layout">
+<div class="memories-layout">
 
     <aside class="timeline-nav sketch-box">
         <div class="timeline-nav-tabs">
-            <button class="timeline-tab-btn sketch-box active" data-tab="timeline" onclick="switchTab('timeline')">Timeline</button>
-            <button class="timeline-tab-btn sketch-box" data-tab="present" onclick="switchTab('present')">Present</button>
+            <button class="timeline-tab-btn sketch-box active" data-tab="timeline" {{ sketch('Tabsbox1') }}>Timeline</button>
+            <button class="timeline-tab-btn sketch-box" data-tab="present" {{ sketch('Tabsbox2') }}>Present</button>
         </div>
 
-        <div id="tab-timeline">
-            {% set ns = namespace(last_year=None) %}
+        <div class="timeline-nav-list" id="tab-timeline">
+            {% set ns = namespace(year=None) %}
             {% for item in timeline %}
-                {% set start_year = item.year.split('-')[0] %}
-                {% if start_year != ns.last_year %}
-                <a href="#{{ item.id }}" class="timeline-nav-year-link">{{ start_year }}</a>
-                {% set ns.last_year = start_year %}
-                {% endif %}
-                <a href="#{{ item.id }}" class="timeline-nav-link" data-target="{{ item.id }}">{{ item.title }}</a>
+            {% set year = item.year.split('-')[0] %}
+            {% if year != ns.year %}
+            <a href="#{{ item.id }}" class="timeline-nav-year-link">{{ year }}</a>
+            {% set ns.year = year %}
+            {% endif %}
+            <a href="#{{ item.id }}" class="timeline-nav-link" data-target="{{ item.id }}">{{ item.title }}</a>
             {% endfor %}
         </div>
 
-        <div id="tab-present" style="display:none">
-            {% for item in timeline %}
-                {% if 'present' in item.year %}
-                <a href="#{{ item.id }}" class="timeline-nav-link" data-target="{{ item.id }}">{{ item.title }}</a>
-                {% endif %}
+        <div class="timeline-nav-list" id="tab-present" hidden>
+            {% for item in timeline if 'present' in item.year %}
+            <a href="#{{ item.id }}" class="timeline-nav-link" data-target="{{ item.id }}">{{ item.title }}</a>
             {% endfor %}
         </div>
     </aside>
 
     <div class="timeline">
         {% for item in timeline %}
-        <div id="{{ item.id }}" class="timeline-item {{ 'left' if loop.index % 2 == 0 else 'right' }}">
+        <div id="{{ item.id }}" class="timeline-item {{ 'left' if loop.index is even else 'right' }}">
+            <div class="timeline-card">
 
-                <div class="timeline-card">
+                <div class="timeline-card-box" aria-hidden="true"></div>
 
-                    <div class="timeline-card-box" aria-hidden="true"></div>
-
-                    <div class="timeline-card-label" aria-hidden="true">
-                        <div class="label-title"><span>{{ item.title }}</span></div>
-                        <div class="label-meta">
-                            <div class="label-year">{{ item.year }}</div>
-                            <div class="label-category">{{ item.category }}</div>
-                        </div>
+                <div class="timeline-card-label" aria-hidden="true">
+                    <div class="label-title"><span>{{ item.title }}</span></div>
+                    <div class="label-meta">
+                        <div class="label-year">{{ item.year }}</div>
+                        <div class="label-category">{{ item.category }}</div>
                     </div>
-
-                    <h3>{{ item.title }}</h3>
-                    <p><strong>{{ item.year }}</strong> • {{ item.category }}</p>
-                    <p class="timeline-desc">{{ item.description }}</p>
-
-                    {% if item.image %}
-                    {% if item.link %}
-                    <a href="{{ item.link }}" target="_blank" class="timeline-image-link" onclick="event.stopPropagation()">
-                        {% if item.doodle %}
-                        <div class="timeline-doodle" role="img" aria-label="{{ item.title }}"></div>
-                        {% else %}
-                        <img src="{{ url_for('static', filename='images/' + item.image) }}" alt="{{ item.title }}" class="timeline-image" loading="lazy">
-                        {% endif %}
-                    </a>
-                    {% else %}
-                    <div class="timeline-image-link">
-                        {% if item.doodle %}
-                        <div class="timeline-doodle" role="img" aria-label="{{ item.title }}"></div>
-                        {% else %}
-                        <img src="{{ url_for('static', filename='images/' + item.image) }}" alt="{{ item.title }}" class="timeline-image" loading="lazy">
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                    {% endif %}
-
                 </div>
+
+                <h3>{{ item.title }}</h3>
+                <p><strong>{{ item.year }}</strong> • {{ item.category }}</p>
+                <p class="timeline-desc">{{ item.description }}</p>
+
+                {% if item.image %}
+                {% set src = url_for('static', filename='images/' ~ item.image) %}
+                <a class="timeline-image-link" {% if item.link %}href="{{ item.link }}" target="_blank"{% endif %}>
+                    {% if item.doodle %}
+                    <div class="doodle timeline-doodle" role="img" aria-label="{{ item.title }}" style="--doodle: url('{{ src }}')"></div>
+                    {% else %}
+                    <img src="{{ src }}" alt="{{ item.title }}" class="timeline-image" loading="lazy">
+                    {% endif %}
+                </a>
+                {% endif %}
+
+            </div>
         </div>
         {% endfor %}
     </div>
 
 </div>
 
-<br>
-
 {% endblock %}
 
 {% block scripts %}
-<script>
-    const allNavLinks = document.querySelectorAll('.timeline-nav-link');
-    const items = Array.from(document.querySelectorAll('.timeline-item'));
-
-    function linksFor(itemId) {
-        return document.querySelectorAll(`.timeline-nav-link[data-target="${itemId}"]`);
-    }
-
-    let activeId;
-    function setActive(itemId) {
-        if (itemId === activeId) return;
-        activeId = itemId;
-        allNavLinks.forEach(link => link.classList.remove('active'));
-        linksFor(itemId).forEach(link => link.classList.add('active'));
-    }
-
-    function scrollToId(itemId) {
-        const target = document.getElementById(itemId);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function updateActive() {
-        if (!items.length) return;
-
-        const vh = window.innerHeight;
-        const sy = window.scrollY;
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
-        const triggerPx = vh * 0.35;
-
-        // document-space top of each item
-        const tops = items.map(el => el.getBoundingClientRect().top + sy);
-
-        // first item the trigger line can never reach
-        let firstUnreachable = tops.length;
-        for (let i = 0; i < tops.length; i++) {
-            if (tops[i] > maxScroll + triggerPx) { firstUnreachable = i; break; }
-        }
-
-        // last reachable item whose top crossed the trigger line
-        const readLine = sy + triggerPx;
-        let idx = 0;
-        for (let i = 0; i < firstUnreachable; i++) {
-            if (tops[i] <= readLine) idx = i;
-        }
-
-        // Unreachable bottom items: distribute proportionally across remaining scroll
-        if (firstUnreachable < tops.length && firstUnreachable > 0) {
-            const lastReachable = firstUnreachable - 1;
-            const scrollAtLast = tops[lastReachable] - triggerPx;
-            if (sy > scrollAtLast) {
-                const span = maxScroll - scrollAtLast;
-                const steps = tops.length - lastReachable;
-                const progress = span > 0 ? Math.min(1, (sy - scrollAtLast) / span) : 1;
-                idx = lastReachable + Math.min(Math.floor(progress * steps), steps - 1);
-            }
-        }
-
-        setActive(items[idx].id);
-    }
-
-    window.addEventListener('scroll', updateActive, { passive: true });
-    updateActive();
-
-    allNavLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            setActive(link.dataset.target);
-            scrollToId(link.dataset.target);
-        });
-        link.addEventListener('mouseenter', () => linksFor(link.dataset.target).forEach(l => l.classList.add('hover-highlight')));
-        link.addEventListener('mouseleave', () => linksFor(link.dataset.target).forEach(l => l.classList.remove('hover-highlight')));
-    });
-
-    document.querySelectorAll('.timeline-nav-year-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            scrollToId(link.getAttribute('href').slice(1));
-        });
-    });
-
-    function switchTab(tab) {
-        document.getElementById('tab-timeline').style.display = tab === 'timeline' ? '' : 'none';
-        document.getElementById('tab-present').style.display = tab === 'present' ? '' : 'none';
-        document.querySelectorAll('.timeline-tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === tab);
-        });
-        // swap the drawn sidebar box and recenter
-        document.querySelector('.timeline-nav').classList.toggle('present-tab', tab === 'present');
-        updateNavTop();
-    }
-
-    // keep the sidebar vertically centered in the viewport
-    const timelineNav = document.querySelector('.timeline-nav');
-    function updateNavTop() {
-        timelineNav.style.top = Math.max(90, (window.innerHeight - timelineNav.offsetHeight) / 2) + 'px';
-    }
-    updateNavTop();
-    window.addEventListener('resize', updateNavTop);
-
-    // box open/close — frames stepped in sync with the card's scale transition
-    const BOX_FRAME_BASE = '/static/svgs/';
-    function frameUrl(f) {
-        const suffix = document.body.classList.contains('dark') ? '-dark'
-                     : document.body.classList.contains('brown') ? '' : '-light';
-        return BOX_FRAME_BASE + 'Boxframe' + f + suffix + '.svg';
-    }
-    ['', '-light', '-dark'].forEach(suffix => {
-        for (let f = 1; f <= 4; f++) {
-            new Image().src = BOX_FRAME_BASE + 'Boxframe' + f + suffix + '.svg';
-        }
-    });
-    const BOX_STEP_MS = 105;
-
-    // repaint visible frames when the theme changes
-    new MutationObserver(() => {
-        document.querySelectorAll('.timeline-card.box-art').forEach(card => {
-            const overlay = card.querySelector('.timeline-card-box');
-            const f = parseInt(card.dataset.frame || '1', 10);
-            overlay.style.backgroundImage = `url('${frameUrl(f)}')`;
-        });
-    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
-    document.querySelectorAll('.timeline-card').forEach(card => {
-        const overlay = card.querySelector('.timeline-card-box');
-        let clickOpen = false;
-        let visualOpen = false;
-        let timers = [];
-
-        function setFrame(f) {
-            overlay.style.backgroundImage = `url('${frameUrl(f)}')`;
-            card.dataset.frame = f;
-            card.classList.toggle('lid-closed', f === 1);
-        }
-
-        function animate(opening) {
-            if (visualOpen === opening) return;
-            visualOpen = opening;
-            timers.forEach(clearTimeout);
-            timers = [];
-            card.classList.toggle('box-open', opening);
-            card.classList.add('box-art');
-            // 0 = animation done, hide the drawn box and show real card
-            const seq = opening ? [2, 3, 4, 0] : [4, 3, 2, 1];
-            seq.forEach((f, i) => {
-                timers.push(setTimeout(() => {
-                    if (f === 0) card.classList.remove('box-art');
-                    else setFrame(f);
-                }, i * BOX_STEP_MS));
-            });
-        }
-
-        setFrame(1);
-        card.classList.add('box-art');
-
-        card.addEventListener('mouseenter', () => { if (!clickOpen) animate(true); });
-        card.addEventListener('mouseleave', () => { if (!clickOpen) animate(false); });
-        card.addEventListener('click', () => {
-            clickOpen = !clickOpen;
-            animate(clickOpen);
-        });
-
-        // for the open/close-all header toggle
-        card._box = {
-            isOpen: () => visualOpen,
-            setOpen: (open) => { clickOpen = open; animate(open); },
-        };
-    });
-
-    document.getElementById('memories-header').addEventListener('click', () => {
-        const cards = Array.from(document.querySelectorAll('.timeline-card'));
-        const anyClosed = cards.some(card => !card._box.isOpen());
-        cards.forEach(card => card._box.setOpen(anyClosed));
-    });
-</script>
+<script src="{{ url_for('static', filename='js/timeline.js') }}"></script>
 {% endblock %}

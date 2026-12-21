@@ -6,32 +6,22 @@
     <h1>Lucian Bai</h1>
     <p class="hero-sub">Grade 11 · Pierre Elliott Trudeau High School · Ontario</p>
     <p class="hero-desc">
-        I am a student passionate about engineering, programming, and building cool things. Currently building full stack <a href="https://waste-wise-snowy.vercel.app/" target="_blank">web apps</a> 
+        I am a student passionate about engineering, programming, and building cool things. Currently building full stack <a href="https://waste-wise-snowy.vercel.app/" target="_blank">web apps</a>
         and interning <a href="https://www.nokia.com/careers/our-locations/canada/students-and-graduates/future-tech-summer-internship/" target="_blank">@Nokia</a> this summer.
     </p>
 </div>
 
 <div class="home-cards-grid">
-
-    <div class="home-card sketch-box" {{ sketch('Homebox1') }}>
-        <img src="{{ url_for('static', filename='images/frisbee2.webp') }}" alt="Memories" class="home-card-img">
-        <h2>Memories</h2>
-        <p>Timeline of my resume</p>
-        <a href="/memories">
-            <button class="bubbly_button sketch-box" {{ sketch('Memoriesbutton') }}>View Memories</button>
-        </a>
-        <div class="card-doodle memory-doodle" aria-hidden="true"></div>
+    {% for page, blurb, image in [("Memories", "Timeline of my resume", "frisbee2.webp"),
+                                  ("Identity", "Things that make me me", "identity.webp")] %}
+    <div class="home-card {{ page | lower }}-card sketch-box" {{ sketch('Homebox' ~ loop.index) }}>
+        <img src="{{ url_for('static', filename='images/' ~ image) }}" alt="{{ page }}" class="home-card-img">
+        <h2>{{ page }}</h2>
+        <p>{{ blurb }}</p>
+        <a href="/{{ page | lower }}" class="card-button sketch-box" {{ sketch(page ~ 'button') }}>View {{ page }}</a>
+        <div class="doodle card-doodle {{ page | lower }}-doodle" aria-hidden="true"></div>
     </div>
-
-    <div class="home-card sketch-box" {{ sketch('Homebox2') }}>
-        <img style="object-position: top;" src="{{ url_for('static', filename='images/identity.webp') }}" alt="Identity" class="home-card-img">
-        <h2>Identity</h2>
-        <p>Things that make me me</p>
-        <a href="/identity">
-            <button class="bubbly_button sketch-box" {{ sketch('Identitybutton') }}>View Identity</button>
-        </a>
-        <div class="card-doodle identity-doodle" aria-hidden="true"></div>
-    </div>
+    {% endfor %}
 </div>
 
 {% endblock %}
