@@ -234,16 +234,17 @@ button.sketch-box:hover::before,
 
 .navbar-inner {
     padding: 12px 20px;
-    gap: 40px;
+    gap: 36px;
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
 
+/* the brand is as wide as its longest line, the English tagline */
 .nav-left {
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 24px;
 }
 
 .nav-brand {
@@ -1445,16 +1446,22 @@ html.skeleton .flap-bottom {
         --sketch-inset: -8px -10px;
     }
 
+    /* name + five icons stay on one row down to 375px wide phones (the
+       row is 298px); narrower, the icons wrap to a row of their own */
     .navbar-inner {
         flex-direction: column;
         gap: 2px;
-        padding: 12px 28px;
+        padding: 12px 22px;
     }
 
     .nav-left {
-        gap: 12px;
+        gap: 10px;
         flex-wrap: wrap;
         justify-content: center;
+    }
+
+    .nav-social {
+        gap: 9px;
     }
 
     .nav-links {

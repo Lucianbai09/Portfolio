@@ -251,7 +251,7 @@
         const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy);
         // faster from far off, easing in as they arrive (the far ones of a
         // scattered group come in ~20% sooner than at 300 / 100 + 0.8d)
-        const v = Math.min(300, 110 + d) * m.s / 2 * dt;
+        const v = Math.min(325, 110 + d) * m.s / 2 * dt;
         if (d <= v) { m.x = m.tx; m.y = m.ty; return null; }
         let nx = m.x + dx / d * v, ny = m.y + dy / d * v;
         // slide along a wobble in the border; if sliding gets nowhere,
