@@ -16,9 +16,10 @@
     font-display: swap;
 }
 
-/* light by default; the Theme button cycles light -> brown -> dark */
+/* light by default; the Theme button cycles light -> brown -> dark.
+   --bg also shows through the gaps in the transparent banner */
 :root {
-    --bg: #f7f7f7;
+    --bg: #fff;
     --card-bg: #fafafa;
     --text: #222;
     --border-color: black;
@@ -63,7 +64,8 @@ body {
     font-size: 18px;
     color: var(--text);
     background-color: var(--bg);
-    /* rasterized from Banner3.svg, 12x smaller */
+    /* rasterized from Banner3.svg with a transparent background (2560px
+       wide, WebP q85 with alpha), so the theme's --bg fills the gaps */
     background-image: url('/static/images/Banner3.webp');
     background-size: contain;
     background-repeat: repeat-y;
