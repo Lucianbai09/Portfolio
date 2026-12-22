@@ -127,7 +127,7 @@
             const p = spawn(i, nw * s, nh * s);
             const m = {
                 el, frames, mark, x: p.x, y: p.y, nw, nh, w: nw * s, h: nh * s, s,
-                frame: 1, frameT: Math.random(), cur: 'front1', noticeT: null, markAt: null,
+                frame: 1, frameT: Math.random(), cur: 'front1', noticeT: null, markAt: null, again: false,
             };
             turn(m);
             mons.push(m);
@@ -249,8 +249,9 @@
     // head for the assigned spot; null once sitting on it
     function walkTo(m, dt) {
         const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy);
-        // faster from far off, easing in as they arrive
-        const v = Math.min(300, 100 + 0.8 * d) * m.s / 2 * dt;
+        // faster from far off, easing in as they arrive (the far ones of a
+        // scattered group come in ~20% sooner than at 300 / 100 + 0.8d)
+        const v = Math.min(300, 110 + d) * m.s / 2 * dt;
         if (d <= v) { m.x = m.tx; m.y = m.ty; return null; }
         let nx = m.x + dx / d * v, ny = m.y + dy / d * v;
         // slide along a wobble in the border; if sliding gets nowhere,
@@ -269,9 +270,12 @@
 
     // the mouse comes into the hero (or a quick tap): nearest first, each
     // stops, hops, pops its "!" and turns to the pointer, then wanders on.
-    // m.noticeT: seconds into that (negative while waiting its turn), or null
+    // m.noticeT: seconds into that (negative while waiting its turn), or null.
+    // Coming back in soon after (past the short cooldown that stops edge
+    // wiggles spamming it) catches some still showing the last "!": they
+    // keep standing (m.again) and pop it again when their turn comes
     const NOTICE_S = 1.1;   // = the .hero-mark animation in style.css
-    const HOP_S = 0.28, COOLDOWN_MS = 2500;
+    const HOP_S = 0.28, COOLDOWN_MS = 800;
     let look = null, lastNotice = -Infinity;   // pointer (client px)
 
     function notice(x, y) {
@@ -282,6 +286,7 @@
         const r = hero.getBoundingClientRect();
         for (const m of mons) {
             const d = Math.hypot(x - r.left - (m.x + m.w / 2), y - r.top - (m.y + m.h / 2));
+            if (m.noticeT !== null && m.noticeT >= 0) m.again = true;
             m.noticeT = -Math.min(0.45, d / 1500) - Math.random() * 0.06;
         }
     }
@@ -289,6 +294,7 @@
     function stopNoticing(m) {
         m.noticeT = null;
         m.markAt = null;
+        m.again = false;
         m.mark.classList.remove('on');
     }
 
@@ -309,13 +315,23 @@
     }
 
     // standing, turned to the pointer, a hop at the start: [direction, lift px]
+    // (before the start only when m.again: standing, waiting to pop again)
     function noticing(m, r) {
-        m.mark.classList.add('on');
+        const t = m.noticeT;
+        if (t >= 0) {
+            if (m.again) {
+                // drop .on and flush styles, so re-adding it restarts the pop
+                m.again = false;
+                m.markAt = null;
+                m.mark.classList.remove('on');
+                void m.mark.offsetWidth;
+            }
+            m.mark.classList.add('on');
+        }
         const dir = look
             ? facing(look.x - r.left - (m.x + m.w / 2), look.y - r.top - (m.y + m.h / 2))
             : 'front';
-        const t = m.noticeT;
-        return [dir, t < HOP_S ? -Math.sin(Math.PI * t / HOP_S) * 5 * m.s : 0];
+        return [dir, t >= 0 && t < HOP_S ? -Math.sin(Math.PI * t / HOP_S) * 5 * m.s : 0];
     }
 
     /* ---- every frame ---- */
@@ -354,7 +370,7 @@
             if (call) {
                 dir = walkTo(m, dt);
                 if (!dir) { dir = 'front'; still = true; }   // sitting
-            } else if (m.noticeT !== null && m.noticeT >= 0) {
+            } else if (m.noticeT !== null && (m.noticeT >= 0 || m.again)) {
                 [dir, lift] = noticing(m, rect());
                 still = true;
             } else {

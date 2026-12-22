@@ -1,5 +1,5 @@
 /* Loading skeletons (looks: "loading skeletons" in style.css, 8. motion).
-   - Drawings (box outlines and fills, doodles, the memories box frames):
+   - Drawings (box outlines and fills, doodles, the memories box flaps):
      if they haven't all arrived 100ms after the page is in, html.skeleton
      turns every drawn box into a soft blank box until they have, instead of
      the page showing up half drawn. Quicker loads never see it.
@@ -24,13 +24,13 @@
         const add = (value, mask) => {
             for (const m of value.matchAll(/url\(\s*['"]?([^'")]+)/g)) files.set(m[1], mask);
         };
-        document.querySelectorAll('.sketch-box, .doodle, .timeline-card-box').forEach(el => {
+        document.querySelectorAll('.sketch-box, .doodle, .timeline-flap').forEach(el => {
             if (!el.getClientRects().length) return; // not shown at this screen size
             const style = getComputedStyle(el);
             add(style.getPropertyValue('--sketch-stroke'), true);
             add(style.getPropertyValue('--sketch-fill'), true);
             add(style.getPropertyValue('--doodle'), true);
-            add(el.style.backgroundImage, false); // memories box frames (timeline.js)
+            add(style.backgroundImage, false); // memories box flaps
         });
         return files;
     }

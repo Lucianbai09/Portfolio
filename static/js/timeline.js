@@ -114,18 +114,39 @@
     updateActive();
     centerNav();
 
-    /* ---- drawn boxes: 4 frames stepped in sync with the card's steps(3) scale ---- */
+    /* ---- drawn boxes: the shut box grows to full size, then its two flaps
+       swing open toward you. Closing is the same played backwards, and a
+       box turned around midway reverses from wherever it is ---- */
 
-    const STEP_MS = 105; // 0.315s / 3 in style.css
+    const GROW_MS = 200, FLAP_MS = 300;      // grow, then swing
+    const TOTAL = GROW_MS + FLAP_MS, G = GROW_MS / TOTAL;
+    // a flap turns its back (and is gone) at atan(750px perspective / 150px
+    // half box) = ~79deg, so the swing ends just past that
+    const FLAP_DEG = 82;
+    const SPRING = 'cubic-bezier(0.34, 1.45, 0.64, 1)';   // grows a touch past full size
+    const RISE = 'cubic-bezier(0.34, 1, 0.64, 1)';        // the same without the overshoot
+    const SWING = 'cubic-bezier(0.45, 0, 0.55, 1)';
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-    function frameUrl(f) {
-        const theme = document.body.classList;
-        // brown mode uses the original drawings
-        const suffix = theme.contains('dark') ? '-dark' : theme.contains('brown') ? '' : '-light';
-        return `/static/svgs/Boxframe${f}${suffix}.svg`;
-    }
-    for (const suffix of ['', '-light', '-dark']) { // preload every frame of every theme
-        for (let f = 1; f <= 4; f++) new Image().src = `/static/svgs/Boxframe${f}${suffix}.svg`;
+    // the flap drawing in each theme (style.css picks it): ready before a switch
+    for (const suffix of ['', '-light', '-dark']) new Image().src = `/static/svgs/Boxframe1${suffix}.svg`;
+
+    // one box's open/close, as animations from shut (0) to open (TOTAL)
+    function build(card) {
+        const opt = { duration: TOTAL, fill: 'both' };
+        const hold = (from, to, easing) => [from, { ...from, offset: G, easing }, to];
+        const swing = deg => hold({ transform: 'rotateX(0deg)' }, { transform: `rotateX(${deg}deg)` }, SWING);
+        const fade = [{ opacity: 1 }, { opacity: 1, offset: G + (1 - G) * 0.85 }, { opacity: 0 }];
+        const [top, bottom] = card.querySelectorAll('.timeline-flap');
+        return [
+            card.animate([{ transform: 'scale(0.4)', easing: SPRING }, { transform: 'scale(1)', offset: G }, { transform: 'scale(1)' }], opt),
+            // the space it takes keeps pace, minus the bounce, so the page below doesn't wobble
+            card.animate([{ marginBottom: '-180px', easing: RISE }, { marginBottom: '0px', offset: G }, { marginBottom: '0px' }], opt),
+            top.animate(swing(FLAP_DEG), opt),
+            bottom.animate(swing(-FLAP_DEG), opt),
+            top.animate(fade, opt),
+            bottom.animate(fade, opt),
+        ];
     }
 
     // a closing box shortens the page; scrolled to the bottom, the browser
@@ -148,39 +169,51 @@
     addEventListener('scroll', releaseHeight, { passive: true });
 
     const boxes = [...document.querySelectorAll('.timeline-card')].map(card => {
-        const overlay = card.querySelector('.timeline-card-box');
         let pinned = false; // opened by a click, so hover won't close it
         let open = false;
-        let timers = [];
+        let anims = null;   // while moving
 
-        function setFrame(f) {
-            overlay.style.backgroundImage = `url('${frameUrl(f)}')`;
-            card.dataset.frame = f;
-            card.classList.toggle('lid-closed', f === 1);
+        // at rest: the classes hold the end state, the animations go
+        function settle() {
+            card.classList.toggle('box-open', open);
+            card.classList.remove('box-moving');
+            if (anims) anims.forEach(a => a.cancel());
+            anims = null;
+            releaseHeight();
         }
 
         function animate(opening, hold = true) {
             if (open === opening) return;
             open = opening;
-            timers.forEach(clearTimeout);
             if (!opening && hold) holdHeight();
-            card.classList.toggle('box-open', opening);
-            card.classList.add('box-art');
-            // 0 = fully open: hide the drawing, show the real card
-            const seq = opening ? [2, 3, 4, 0] : [4, 3, 2, 1];
-            timers = seq.map((f, i) => setTimeout(() => {
-                if (f) setFrame(f);
-                else card.classList.remove('box-art');
-            }, i * STEP_MS));
-            timers.push(setTimeout(releaseHeight, seq.length * STEP_MS));
+            if (calm.matches) { settle(); return; }
+            if (!anims) {
+                anims = build(card);
+                if (!opening) anims.forEach(a => { a.currentTime = TOTAL; });
+                card.classList.add('box-moving');
+            }
+            anims.forEach(a => { a.playbackRate = opening ? 1 : -1; a.play(); });
+            const moving = anims;
+            Promise.all(moving.map(a => a.finished)).then(() => {
+                // not if it has been turned around again since
+                if (anims === moving && moving.every(a => a.playState === 'finished')) settle();
+            }, () => {});
         }
 
-        setFrame(1);
-        card.classList.add('box-art');
         card.addEventListener('mouseenter', () => { if (!pinned) animate(true); });
         card.addEventListener('mouseleave', () => { if (!pinned) animate(false); });
         card.addEventListener('click', e => {
-            if (e.target.closest('a[href]')) return; // the image link opens; the box stays
+            if (e.target.closest('a[href]')) {
+                // the image link only works once the box is fully open; while
+                // it's shut (or on its way) the click opens the box instead.
+                // A phone tap fires mouseenter right before click, so `open`
+                // is already true then: it has to be at rest too
+                if (open && !anims) return; // the link opens; the box stays
+                e.preventDefault();
+                pinned = true;
+                animate(true);
+                return;
+            }
             pinned = !pinned;
             animate(pinned);
         });
@@ -188,13 +221,8 @@
         return {
             isOpen: () => open,
             setOpen(o) { pinned = o; animate(o, false); },
-            repaint() { if (card.classList.contains('box-art')) setFrame(+card.dataset.frame); },
         };
     });
-
-    // theme change: redraw the frames that are showing
-    new MutationObserver(() => boxes.forEach(box => box.repaint()))
-        .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     // the title opens every box, or closes them all when they're all open
     document.querySelector('.memories-title').addEventListener('click', () => {

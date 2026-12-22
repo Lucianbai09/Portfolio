@@ -36,10 +36,10 @@
         <div id="{{ item.id }}" class="timeline-item {{ 'left' if loop.index is even else 'right' }}">
             <div class="timeline-card">
 
-                <div class="timeline-card-box" aria-hidden="true"></div>
-
-                <div class="timeline-card-label" aria-hidden="true">
+                <div class="timeline-flap flap-top" aria-hidden="true">
                     <div class="label-title"><span>{{ item.title }}</span></div>
+                </div>
+                <div class="timeline-flap flap-bottom" aria-hidden="true">
                     <div class="label-meta">
                         <div class="label-year">{{ item.year }}</div>
                         <div class="label-category">{{ item.category }}</div>

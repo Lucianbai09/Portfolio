@@ -80,6 +80,9 @@
 html {
     scroll-behavior: smooth;
     overflow-x: hidden;
+    /* no blue flash on tapped buttons and links on phones (inherited);
+       keyboard focus rings are untouched */
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -778,8 +781,10 @@ button.sketch-box:hover::before,
     background: #5a4238;
 }
 
-/* card: closed = scale(0.4) behind a drawn box; .box-open grows it in 3
-   steps while timeline.js swaps the box frames in sync */
+/* card: closed = scale(0.4) under two drawn flaps; timeline.js grows it
+   to full size, then swings the flaps open toward you (and plays that
+   backwards to close). The corners are the drawing's own: 32 canvas units
+   on its 360x320 canvas, so the flaps cover the card exactly */
 .timeline-card {
     position: relative;
     display: flex;
@@ -791,16 +796,27 @@ button.sketch-box:hover::before,
     color: var(--text);
     background-color: var(--card-bg);
     border: 2px solid var(--border-color);
-    border-radius: 30px; /* the drawn box's corner radius (~32 canvas units) */
+    border-radius: 8.889% / 10%;
     cursor: pointer;
     transform: scale(0.4);
-    transition: transform 0.315s steps(3, end), margin-bottom 0.315s steps(3, end);
+    perspective: 750px; /* depth for the swinging flaps (see FLAP_DEG in timeline.js) */
 }
 
 .timeline-card.box-open {
     transform: scale(1);
     margin-bottom: 0;
     z-index: 2;
+}
+
+/* on its way open or shut: over the neighbours, flaps and all */
+.timeline-card.box-moving {
+    z-index: 3;
+}
+
+/* resting shut, the drawing is the whole box */
+.timeline-card:not(.box-open):not(.box-moving) {
+    border-color: transparent;
+    background-color: transparent;
 }
 
 /* opens away from the center line */
@@ -812,53 +828,50 @@ button.sketch-box:hover::before,
     transform-origin: top left;
 }
 
-/* the drawn box frame, shown while closed or animating (.box-art) */
-.timeline-card-box {
-    display: none;
+/* the flaps: the closed-box drawing (Boxframe1, in the theme's colors) cut
+   along its dashed seam, each hinged on its outer edge; they cover the
+   card border too. Labels ride them, ~2.2x size since they're mostly seen
+   at scale(0.4). Swung past edge-on, a flap turns its back and is gone */
+.timeline-flap {
     position: absolute;
-    inset: -2px; /* cover the card border too */
+    left: -2px;
+    right: -2px;
+    height: calc(50% + 2px);
     z-index: 2;
-    pointer-events: none;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-}
-
-.timeline-card.box-art .timeline-card-box {
-    display: block;
-}
-
-/* the drawing has its own border */
-.timeline-card.box-art {
-    border-color: transparent;
-}
-
-/* background stays behind the drawing until fully closed */
-.timeline-card.lid-closed {
-    background-color: transparent;
-}
-
-/* labels ride the lids; text ~2.2x since it's seen at scale(0.4) */
-.timeline-card-label {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
     overflow: hidden;
-    border-radius: 28px; /* card radius minus border */
-    opacity: 0;
+    pointer-events: none;
+    background: url('/static/svgs/Boxframe1-light.svg') no-repeat;
+    background-size: 100% 200%;
+    backface-visibility: hidden;
 }
 
-.timeline-card.box-art .timeline-card-label {
-    opacity: 1;
+.brown .timeline-flap {
+    background-image: url('/static/svgs/Boxframe1.svg');
+}
+
+.dark .timeline-flap {
+    background-image: url('/static/svgs/Boxframe1-dark.svg');
+}
+
+.flap-top {
+    top: -2px;
+    transform-origin: 50% 0;
+    background-position: top;
+}
+
+.flap-bottom {
+    bottom: -2px;
+    transform-origin: 50% 100%;
+    background-position: bottom;
+}
+
+.timeline-card.box-open:not(.box-moving) .timeline-flap {
+    display: none;
 }
 
 .label-title {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50%;
-    transform-origin: top center;
+    inset: 0;
     display: flex;
     align-items: center;
     padding: 20px 34px;
@@ -869,32 +882,12 @@ button.sketch-box:hover::before,
 
 .label-meta {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 50%;
-    transform-origin: bottom center;
+    inset: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 8px;
     padding: 20px 34px;
-}
-
-/* each lid half is 160 canvas units; lid strips are 140/100/60 per frame */
-.timeline-card[data-frame="2"] .label-title,
-.timeline-card[data-frame="2"] .label-meta {
-    transform: scaleY(0.875);
-}
-
-.timeline-card[data-frame="3"] .label-title,
-.timeline-card[data-frame="3"] .label-meta {
-    transform: scaleY(0.625);
-}
-
-.timeline-card[data-frame="4"] .label-title,
-.timeline-card[data-frame="4"] .label-meta {
-    transform: scaleY(0.375);
 }
 
 .label-year {
@@ -911,7 +904,7 @@ button.sketch-box:hover::before,
 }
 
 /* left cards: label text hugs the edge closest to the line */
-.timeline-item.left .timeline-card-label {
+.timeline-item.left .timeline-flap {
     text-align: right;
 }
 
@@ -1368,7 +1361,7 @@ button.sketch-box:hover::before,
 }
 
 html.skeleton .sketch-box::before,
-html.skeleton .timeline-card-box,
+html.skeleton .timeline-flap,
 :is(.home-card-img, .timeline-image, .fav-card-img img).skeleton,
 .spotify-card::after {
     background-image: linear-gradient(100deg, transparent 35%, var(--skel-sheen) 50%, transparent 65%);
@@ -1377,7 +1370,7 @@ html.skeleton .timeline-card-box,
 }
 
 html.skeleton .sketch-box::before,
-html.skeleton .timeline-card-box,
+html.skeleton .timeline-flap,
 :is(.home-card-img, .timeline-image, .fav-card-img img).skeleton {
     animation: sheen 1.4s linear infinite;
 }
@@ -1403,12 +1396,18 @@ html.skeleton .doodle {
     opacity: 0;
 }
 
-/* a closed memories box: the frame drawing is set inline by timeline.js,
-   hence !important to hold it back */
-html.skeleton .timeline-card-box {
-    border-radius: 30px;
+/* a closed memories box: both flaps go blank together (rounded on their
+   outer corners), labels and all */
+html.skeleton .timeline-flap {
     background-color: var(--img-bg);
-    background-image: linear-gradient(100deg, transparent 35%, var(--skel-sheen) 50%, transparent 65%) !important;
+}
+
+html.skeleton .flap-top {
+    border-radius: 8.889% 8.889% 0 0 / 20% 20% 0 0;
+}
+
+html.skeleton .flap-bottom {
+    border-radius: 0 0 8.889% 8.889% / 0 0 20% 20%;
 }
 
 /* reduced motion: no looping/hopping animations (page transitions are opted
