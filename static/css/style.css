@@ -923,6 +923,12 @@ button.sketch-box:hover::before,
     font-size: 16px;
 }
 
+/* the text always shows in full; the picture below gives up height instead */
+.timeline-card h3,
+.timeline-card p {
+    flex-shrink: 0;
+}
+
 .label-title > span,
 .timeline-card h3,
 .timeline-card .timeline-desc {
@@ -933,18 +939,20 @@ button.sketch-box:hover::before,
     overflow: hidden;
 }
 
+/* worst case today is 6 lines (a ~100-character description in the
+   narrowest two-column card, 769px wide screens); 7 is only a safety net */
 .timeline-card .timeline-desc {
     font-size: 15px;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 7;
+    line-clamp: 7;
 }
 
 .timeline-image-link {
     display: block;
     margin-top: auto;
-    flex-shrink: 3;
+    flex-shrink: 1;
     height: 160px;
-    min-height: 80px;
+    min-height: 0;
 }
 
 .timeline-image {

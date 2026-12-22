@@ -21,14 +21,6 @@ timeline = [
         "link": "https://trudeaumusic.wixsite.com/peths",
     },
     {
-        "year": "2024",
-        "title": "DECA Regional Champion",
-        "category": "Competition",
-        "description": "Top 10 roleplay, Top 10 MC, Top 3 overall at DECA Regionals in Principles of Business Management and Administration.",
-        "image": "deca_timeline.webp",
-        "link": "https://deca.ca/v2/about-regionals/",
-    },
-    {
         "year": "2025",
         "title": "CPR Certification",
         "category": "Achievement",
@@ -69,7 +61,7 @@ timeline = [
         "link": "https://www.instagram.com/berczy_ultimate",
     },
     {
-        "year": "2025-present",
+        "year": "2025-2026",
         "title": "Berczy Ultimate",
         "category": "Experience",
         "description": "Co-founded Berczy Ultimate. Sponsored by Ultimate Canada and the WFDF.",
@@ -87,19 +79,11 @@ timeline = [
     {
         "year": "2026",
         "title": "FBLC: Coding and Programming",
+        "id": "locally",
         "category": "Competition",
-        "description": "Placed 5th nationally in team competition with 'Locally' project as a solo participant.",
+        "description": "Placed 5th nationally solo with Locally, a web app for finding local businesses (Flask + PostgreSQL).",
         "image": "fblc_timeline.webp",
         "link": "https://fblc.ca/coding-and-programming",
-    },
-    {
-        "year": "2026",
-        "title": "Locally",
-        "id": "locally",
-        "category": "Project",
-        "description": "Web app to help users discover and support local businesses. Built with Flask (Jinja2), PostgreSQL, HTML, and CSS.",
-        "image": "locally_timeline.webp",
-        "link": "https://fblc-business-project-fwjvzk3wl-lucian-bais-projects.vercel.app/",
     },
     {
         "year": "2026",
@@ -128,14 +112,6 @@ timeline = [
     },
     {
         "year": "2026-present",
-        "title": "Nokia Future Tech Summer Internship",
-        "category": "Experience",
-        "description": "Selected for Nokia's Future Tech summer internship program.",
-        "image": "nokia_timeline.webp",
-        "link": "https://www.nokia.com/careers/our-locations/canada/students-and-graduates/future-tech-summer-internship/",
-    },
-    {
-        "year": "2026-present",
         "title": "CS Club Exec",
         "category": "Experience",
         "description": "General executive for Pierre Elliot Trudeau High School's CS Club",
@@ -144,11 +120,34 @@ timeline = [
     },
     {
         "year": "2026",
+        "title": "Nokia Future Tech Summer Internship",
+        "category": "Experience",
+        "description": "Selected for Nokia's Future Tech summer internship program.",
+        "image": "nokia_timeline.webp",
+        "link": "https://www.nokia.com/careers/our-locations/canada/students-and-graduates/future-tech-summer-internship/",
+    },
+    {
+        "year": "2026",
+        "title": "Frisbee Launcher",
+        "category": "Project",
+        "description": "Built a frisbee launcher from a motorized, treaded scooter wheel, controlled by phone over Bluetooth (ESP32).",
+        "image": "frisbee_launcher.webp",
+    },
+    {
+        "year": "2026",
         "title": "Waste Wise",
         "category": "Project",
         "description": "Built AI trash sorting website (HTML/CSS/JS + Flask + Gemini), winning most impact at JecHacks 2026.",
         "image": "waste_wise_timeline.webp",
         "link": "https://waste-wise-snowy.vercel.app/",
+    },
+    {
+        "year": "2026-present",
+        "title": "DECA Regional Champion",
+        "category": "Competition",
+        "description": "ETDM Regional Champion. ICDC qualifier through the Stock Market Game, placing 10th in NA.",
+        "image": "deca_timeline.webp",
+        "link": "https://deca.ca/v2/about-regionals/",
     },
 ]
 
