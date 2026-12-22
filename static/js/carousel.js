@@ -3,7 +3,8 @@
    end of the view is "parked" (laid out but invisible, see .fav-card.parked)
    so its Spotify iframe or lazy image has already loaded when an arrow reveals
    it. A Spotify iframe is kept once created, since recreating it would stop
-   playback */
+   playback. Until its player is ready, a Spotify card shows a skeleton of
+   one (.spotify-card.skeleton in style.css) */
 (() => {
     // must match the 768px breakpoint in style.css
     const perView = () => (innerWidth <= 768 ? 1 : 3);
@@ -15,15 +16,33 @@
         iframe.src = card.dataset.embed + '?utm_source=generator';
         iframe.setAttribute('scrolling', 'no');
         iframe.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+        // the player reveals itself on 'ready' (below); this is a fallback in
+        // case that message never comes
+        iframe.addEventListener('load', () => setTimeout(() => card.classList.remove('skeleton'), 4000), { once: true });
         card.appendChild(iframe);
     }
+
+    // a Spotify player posts {type: 'ready'} once it has drawn itself. Its
+    // iframe's load event comes earlier, while it's still a blank page
+    addEventListener('message', e => {
+        if (e.origin !== 'https://open.spotify.com' || e.data?.type !== 'ready') return;
+        const iframe = [...document.querySelectorAll('.spotify-card iframe')].find(f => f.contentWindow === e.source);
+        iframe?.parentElement.classList.remove('skeleton');
+    });
 
     function makeCard(item) {
         const card = document.createElement('div');
         card.className = 'fav-card';
         if (item.embed) {
-            card.classList.add('spotify-card');
+            card.classList.add('spotify-card', 'skeleton');
+            // songs and artists lay their players out differently (style.css)
+            if (item.embed.includes('/embed/track/')) card.classList.add('track');
             card.dataset.embed = item.embed;
+            // the pointer over a player is out of this page's sight (it's
+            // Spotify's page), so the card's ::after catches it at the edge to
+            // start the hover tilt, then steps aside for the player (style.css)
+            card.addEventListener('mouseenter', () => card.classList.add('pointer-in'));
+            card.addEventListener('mouseleave', () => card.classList.remove('pointer-in'));
             return card;
         }
         if (item.link) {

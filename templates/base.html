@@ -30,7 +30,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lucian Portfolio</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    {# page-change transition opt-in (see 8. motion in style.css). Inline, not in
+       style.css: a cached image can make Chrome check the new page's styles
+       before style.css arrives, and with no opt-in yet it cancels the transition #}
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    {# hold the first frame until the whole page (scripts included, see
+       #page-end) is in, so a page change fades into the finished page
+       instead of an empty one #}
+    <link rel="expect" href="#page-end" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {# found late otherwise: the banner and font are only named inside style.css #}
+    <link rel="preload" href="{{ url_for('static', filename='images/Banner3.webp') }}" as="image" fetchpriority="high">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/Virgil.woff2') }}" as="font" type="font/woff2" crossorigin>
 </head>
 
 <body>
@@ -40,17 +51,18 @@
     <nav class="navbar sketch-box">
         <div class="navbar-inner">
             <div class="nav-left">
+                {# hovering it swaps in the Chinese lines (brand.js) #}
                 <a href="/" class="nav-brand">
-                    <span class="nav-name">Lucian Bai</span>
-                    <span class="nav-tagline">This is my mind and world</span>
+                    <span class="nav-name"><span class="flip-en">Lucian Bai</span><span class="flip-zh" lang="zh-Hans" aria-hidden="true">白天一</span></span>
+                    <span class="nav-tagline"><span class="flip-en">This is my mind and world</span><span class="flip-zh" lang="zh-Hans" aria-hidden="true">这是我的世界</span></span>
                 </a>
                 <div class="nav-social">{{ social_icons(18) }}</div>
             </div>
 
             <div class="nav-links">
-                <a href="/">Home</a>
-                <a href="/memories">Memories</a>
-                <a href="/identity">Identity</a>
+                {% for href, label in [("/", "Home"), ("/memories", "Memories"), ("/identity", "Identity")] %}
+                <a href="{{ href }}" {% if request.path == href %}aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
                 <button class="theme-toggle sketch-box" {{ sketch('Themebutton') }}>Theme</button>
             </div>
         </div>
@@ -62,10 +74,28 @@
 
     <footer class="footer sketch-box" {{ sketch('Footerbox') }}>
         <div class="footer-icons">{{ social_icons(24, 'footer-icon') }}</div>
-        <p class="footer-copy">Made possible with Flask, Excalidraw, Vercel &amp; Claude Code.</p>
+        <p class="footer-copy"><span>All boxes &amp; doodles hand-drawn.</span> Made possible with Flask, Excalidraw, Vercel &amp; Claude Code.</p>
     </footer>
 
+    {# Chrome/Edge: the other pages' HTML is fetched up front, and hovering
+       (or pressing) a link to one loads it fully out of sight, so the click
+       shows it finished. theme.js re-applies a theme changed in the meantime #}
+    <script type="speculationrules">
+    {"prefetch":  [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/static/*"}},
+                                      {"not": {"href_matches": {{ request.path | tojson }}}},
+                                      {"not": {"selector_matches": "[target=_blank], [href^='#']"}}]},
+                    "eagerness": "eager"}],
+     "prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/static/*"}},
+                                      {"not": {"href_matches": {{ request.path | tojson }}}},
+                                      {"not": {"selector_matches": "[target=_blank], [href^='#']"}}]},
+                    "eagerness": "moderate"}]}
+    </script>
+    <script src="{{ url_for('static', filename='js/skeleton.js') }}"></script>
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/brand.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/rubberband.js') }}"></script>
     {% block scripts %}{% endblock %}
+    {# the first frame waits until this is parsed (rel=expect in <head>) #}
+    <div id="page-end" hidden></div>
 </body>
 </html>

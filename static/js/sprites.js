@@ -1,7 +1,9 @@
 /* Home hero: six pokemon wander inside the drawn box (hit-tested against its
-   actual shape). Press and hold the hero (mouse, or a still touch) to call
-   them: they sit in a ring around the pointer facing forward, and wander
-   off again on release */
+   actual shape). When the mouse comes in (or on a quick tap) they notice:
+   nearest first, each stops, hops and pops a "!", facing the pointer for a
+   moment. Press and hold the hero (mouse, or a still touch) to call them:
+   they sit in a ring around the pointer facing forward, and wander off
+   again on release */
 (() => {
     const hero = document.querySelector('.hero.sketch-box');
     if (!hero || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -116,10 +118,16 @@
             el.height = nh;
             el.src = frames.front1.src;
             hero.appendChild(el);
+            // its "!" for when it notices you (.hero-mark in style.css)
+            const mark = document.createElement('span');
+            mark.className = 'hero-mark';
+            mark.textContent = '!';
+            mark.setAttribute('aria-hidden', 'true');
+            hero.appendChild(mark);
             const p = spawn(i, nw * s, nh * s);
             const m = {
-                el, frames, x: p.x, y: p.y, nw, nh, w: nw * s, h: nh * s, s,
-                frame: 1, frameT: Math.random(), cur: 'front1',
+                el, frames, mark, x: p.x, y: p.y, nw, nh, w: nw * s, h: nh * s, s,
+                frame: 1, frameT: Math.random(), cur: 'front1', noticeT: null, markAt: null,
             };
             turn(m);
             mons.push(m);
@@ -257,6 +265,59 @@
         return d < 12 ? 'front' : facing(dx, dy);
     }
 
+    /* ---- noticing you ---- */
+
+    // the mouse comes into the hero (or a quick tap): nearest first, each
+    // stops, hops, pops its "!" and turns to the pointer, then wanders on.
+    // m.noticeT: seconds into that (negative while waiting its turn), or null
+    const NOTICE_S = 1.1;   // = the .hero-mark animation in style.css
+    const HOP_S = 0.28, COOLDOWN_MS = 2500;
+    let look = null, lastNotice = -Infinity;   // pointer (client px)
+
+    function notice(x, y) {
+        const now = performance.now();
+        if (call || now - lastNotice < COOLDOWN_MS) return;
+        lastNotice = now;
+        look = { x, y };
+        const r = hero.getBoundingClientRect();
+        for (const m of mons) {
+            const d = Math.hypot(x - r.left - (m.x + m.w / 2), y - r.top - (m.y + m.h / 2));
+            m.noticeT = -Math.min(0.45, d / 1500) - Math.random() * 0.06;
+        }
+    }
+
+    function stopNoticing(m) {
+        m.noticeT = null;
+        m.markAt = null;
+        m.mark.classList.remove('on');
+    }
+
+    // the "!" stands over its head, or beside it (right, else left) when the
+    // line is too close above; picked once, before the hop, then it follows
+    function placeMark(m, y, lift) {
+        const head = y + (m.nh - m.frames[m.cur].naturalHeight) * m.s;
+        const w = m.mark.offsetWidth, h = m.mark.offsetHeight;
+        const spots = [
+            [m.x + m.w / 2, -2],
+            [m.x + m.w + w / 2 + 2, h],
+            [m.x - w / 2 - 2, h],
+        ];
+        if (!m.markAt) {
+            m.markAt = spots.find(([ax, dy]) => fits(ax - w / 2, head - lift + dy - h, w, h)) || spots[0];
+        }
+        m.mark.style.translate = `${Math.round(m.markAt[0])}px ${Math.round(head + m.markAt[1])}px`;
+    }
+
+    // standing, turned to the pointer, a hop at the start: [direction, lift px]
+    function noticing(m, r) {
+        m.mark.classList.add('on');
+        const dir = look
+            ? facing(look.x - r.left - (m.x + m.w / 2), look.y - r.top - (m.y + m.h / 2))
+            : 'front';
+        const t = m.noticeT;
+        return [dir, t < HOP_S ? -Math.sin(Math.PI * t / HOP_S) * 5 * m.s : 0];
+    }
+
     /* ---- every frame ---- */
 
     // lower on screen = in front: tree order, since all share z-index -1
@@ -269,9 +330,11 @@
     }
 
     function tick(dt) {
+        let r;
+        const rect = () => r || (r = hero.getBoundingClientRect());
         if (call && mons.length) {
             // dragged off the box: gather at the nearest edge
-            const r = hero.getBoundingClientRect();
+            rect();
             const px = Math.max(12, Math.min(W - 12, call.x - r.left));
             const py = Math.max(12, Math.min(H - 12, call.y - r.top));
             if (slotsDirty || Math.abs(px - fx) + Math.abs(py - fy) > 3) {
@@ -282,9 +345,22 @@
             }
         }
         for (const m of mons) {
-            let dir = call ? walkTo(m, dt) : wander(m, dt);
-            if (!dir) { // sitting: face forward, still
-                dir = 'front';
+            // a call cuts the "!" short
+            if (m.noticeT !== null && (call || (m.noticeT += dt) >= NOTICE_S)) {
+                stopNoticing(m);
+                if (!call) turn(m);
+            }
+            let dir, lift = 0, still = false;
+            if (call) {
+                dir = walkTo(m, dt);
+                if (!dir) { dir = 'front'; still = true; }   // sitting
+            } else if (m.noticeT !== null && m.noticeT >= 0) {
+                [dir, lift] = noticing(m, rect());
+                still = true;
+            } else {
+                dir = wander(m, dt);   // also while waiting its turn to notice
+            }
+            if (still) {
                 m.frame = 1;
                 m.frameT = 0;
             } else if ((m.frameT -= dt) < 0) {
@@ -296,12 +372,22 @@
                 m.el.src = m.frames[m.cur].src;
             }
             // whole-px snap so pixel art doesn't shimmer
-            m.el.style.transform = `translate(${Math.round(m.x)}px,${Math.round(m.y)}px) scale(${m.s})`;
+            const x = Math.round(m.x), y = Math.round(m.y + lift);
+            m.el.style.transform = `translate(${x}px,${y}px) scale(${m.s})`;
+            if (m.noticeT !== null && m.noticeT >= 0) placeMark(m, y, Math.round(lift));
         }
         depthSort();
     }
 
-    /* ---- input: press and hold ---- */
+    /* ---- input: hover, press and hold ---- */
+
+    // mouse / pen coming in; the touch "tap" is in touchend below
+    hero.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'touch') notice(e.clientX, e.clientY);
+    });
+    hero.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'touch') look = { x: e.clientX, y: e.clientY };
+    });
 
     const HOLD_MS = 200, SLOP = 10, EAT_MS = 500;
     let touchId = null, holdTimer = 0, tx0, ty0, eatClick = false;
@@ -370,7 +456,12 @@
             cancelTouch(); // it's a scroll
         }
     }, { passive: false });
-    hero.addEventListener('touchend', e => { if (ours(e)) cancelTouch(); });
+    hero.addEventListener('touchend', e => {
+        const t = ours(e);
+        if (!t) return;
+        if (holdTimer) notice(t.clientX, t.clientY);   // let go before the hold: a tap
+        cancelTouch();
+    });
     hero.addEventListener('touchcancel', e => { if (ours(e)) cancelTouch(); });
 
     // while holding: no text selection, link dragging or long-press menu

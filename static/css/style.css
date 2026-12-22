@@ -4,7 +4,9 @@
    3. drawn art   .sketch-box (hand-drawn boxes) and .doodle (line drawings)
    4. frame       page column, navbar, footer, page titles
    5-7. pages     home, memories, identity
-   8. responsive  768px (tablets/phones), 481-768px, 480px (phones) */
+   8. motion      keyframes, hover "boil", page + theme transitions, loading skeletons
+   9. responsive  768px (tablets/phones), 481-768px, 480px (phones)
+   Hover reactions live with their element; their animations are in 8. */
 
 
 /* ===== 1. tokens ===== */
@@ -16,8 +18,18 @@
     font-display: swap;
 }
 
+/* the handwritten Chinese font Excalidraw pairs with Virgil (Xiaolai, by
+   LXGW, SIL Open Font License 1.1), cut down to the nine characters of the
+   navbar's Chinese name and tagline: 白天一这是我的世界 */
+@font-face {
+    font-family: 'Xiaolai';
+    src: url('/static/fonts/Xiaolai-subset.woff2') format('woff2');
+    font-display: swap;
+}
+
 /* light by default; the Theme button cycles light -> brown -> dark.
-   --bg also shows through the gaps in the transparent banner */
+   --bg also shows through the gaps in the transparent banner.
+   --skel-shape / --skel-sheen: loading skeletons (8. motion) */
 :root {
     --bg: #fff;
     --card-bg: #fafafa;
@@ -25,6 +37,8 @@
     --border-color: black;
     --img-bg: #eee;
     --btn-hover: #f0f0f0;
+    --skel-shape: #d9d9d9;
+    --skel-sheen: rgba(255, 255, 255, 0.7);
 }
 
 .brown {
@@ -34,6 +48,8 @@
     --border-color: #846358;
     --img-bg: #e6d3c7;
     --btn-hover: rgba(255, 255, 255, 0.35);
+    --skel-shape: #d5bdb0;
+    --skel-sheen: rgba(255, 255, 255, 0.35);
 }
 
 .dark {
@@ -43,6 +59,13 @@
     --border-color: #f7f7f7;
     --img-bg: #1a1a1a;
     --btn-hover: #1f1f1f;
+    --skel-shape: #2a2a2a;
+    --skel-sheen: rgba(255, 255, 255, 0.06);
+}
+
+/* hover easing: overshoots a little and settles, like a springy bounce */
+:root {
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 
@@ -91,12 +114,23 @@ button,
     padding: 10px 22px;
     border-radius: 12px;
     cursor: pointer;
-    transition: 0.1s;
+    transition: transform 0.3s var(--spring);
 }
 
-button:hover,
-.card-button:hover {
-    transform: scale(1.01);
+/* lift and tilt on hover, squish when pressed. Hover reactions are kept to
+   (hover: hover) devices throughout: on phones :hover sticks after a tap,
+   leaving things tilted and wiggling; presses still squish there */
+@media (hover: hover) {
+    button:hover,
+    .card-button:hover {
+        transform: translateY(-2px) rotate(-2deg);
+    }
+}
+
+button:active,
+.card-button:active {
+    transform: translateY(1px) scale(0.94);
+    transition-duration: 0.06s;
 }
 
 
@@ -215,16 +249,61 @@ button.sketch-box:hover::before,
     line-height: 1.3;
 }
 
+/* easter egg: hovering the brand scribbles out the name and tagline and
+   writes them in Chinese; leaving scribbles them back (brand.js). Each
+   line's two languages share one grid cell, so the swap moves nothing */
+.nav-name,
+.nav-tagline {
+    display: grid;
+    justify-items: start;
+    white-space: nowrap;
+}
+
 .nav-name {
     font-size: 22px;
     font-weight: bold;
-    white-space: nowrap;
 }
 
 .nav-tagline {
     font-size: 13px;
     opacity: 0.6;
-    white-space: nowrap;
+}
+
+.flip-en,
+.flip-zh {
+    grid-area: 1 / 1;
+    position: relative;
+}
+
+.flip-zh {
+    font-family: 'Xiaolai', 'Virgil', cursive;
+    opacity: 0;
+}
+
+/* the English sizes give the same letter height and gap between the lines;
+   spaced out, the fewer characters fill more of the width. The name is
+   inked with a thin outline rather than smeared fake bold */
+.nav-name .flip-zh {
+    letter-spacing: 0.45em;
+    font-weight: normal;
+    -webkit-text-stroke: 0.6px currentColor;
+}
+
+.nav-tagline .flip-zh {
+    letter-spacing: 0.5em;
+}
+
+/* the pen line drawn over the outgoing language */
+.flip-scribble {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .nav-social {
@@ -236,12 +315,15 @@ button.sketch-box:hover::before,
 .nav-social a,
 .footer-icon {
     opacity: 0.6;
-    transition: opacity 0.15s;
+    transition: opacity 0.15s, transform 0.3s var(--spring);
 }
 
-.nav-social a:hover,
-.footer-icon:hover {
-    opacity: 1;
+@media (hover: hover) {
+    .nav-social a:hover,
+    .footer-icon:hover {
+        opacity: 1;
+        transform: translateY(-3px) rotate(-8deg);
+    }
 }
 
 .nav-links {
@@ -252,10 +334,34 @@ button.sketch-box:hover::before,
     font-weight: bold;
 }
 
+/* a pencil underline draws itself in on hover; the current page keeps it */
+.nav-links a {
+    position: relative;
+}
+
+.nav-links a::after {
+    content: "";
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    height: 8px;
+    background-color: var(--border-color);
+    -webkit-mask: url('/static/svgs/Navunderline.svg') no-repeat center / 100% 100%;
+    mask: url('/static/svgs/Navunderline.svg') no-repeat center / 100% 100%;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.35s ease-out;
+}
+
+.nav-links a:hover::after,
+.nav-links a[aria-current="page"]::after {
+    clip-path: inset(0);
+}
+
 /* footer */
 .footer {
     text-align: center;
-    padding: 15px 30px 12px;
+    padding: 21px 30px 14px;
     margin: 20px auto;
     width: fit-content;
 }
@@ -271,9 +377,12 @@ button.sketch-box:hover::before,
     margin-bottom: 5px;
 }
 
+/* one line, the footer widening to fit it; phones put the first sentence
+   (its <span>) on a line of its own, see the 768px query */
 .footer-copy {
     font-size: 13px;
     opacity: 0.4;
+    white-space: nowrap;
 }
 
 /* page titles (Memories, Identity) */
@@ -282,6 +391,19 @@ button.sketch-box:hover::before,
     margin: 20px auto;
     text-align: center;
     padding: 8px 24px;
+    transition: transform 0.35s var(--spring);
+}
+
+/* titles react too, clickable or not: tilt on hover, squish when pressed */
+@media (hover: hover) {
+    .page-title:hover {
+        transform: rotate(-2deg) scale(1.04);
+    }
+}
+
+.page-title:active {
+    transform: rotate(-1deg) scale(0.97);
+    transition-duration: 0.06s;
 }
 
 .page-title.sketch-box {
@@ -341,6 +463,29 @@ button.sketch-box:hover::before,
     object-position: 50% 100%;
 }
 
+/* a pokemon's "!" when it notices you: sprites.js places it over the head
+   (translate) and adds .on; the pop is @keyframes notice in 8. motion.
+   Over everything in the hero, text and line included, while it shows */
+.hero-mark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    font-size: 30px;
+    font-weight: bold;
+    line-height: 1;
+    /* a rim of the box color, so over the text it reads as in front of it */
+    text-shadow: 2px 0 var(--card-bg), -2px 0 var(--card-bg), 0 2px var(--card-bg), 0 -2px var(--card-bg),
+                 1.5px 1.5px var(--card-bg), -1.5px 1.5px var(--card-bg), 1.5px -1.5px var(--card-bg), -1.5px -1.5px var(--card-bg);
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    opacity: 0;
+}
+
+.hero-mark.on {
+    animation: notice 1.1s ease-out both;   /* 1.1s = NOTICE_S in sprites.js */
+}
+
 /* press-and-hold calls the pokemon: keep text selection out of the way,
    and on touch screens the long-press loupe/callout too (iOS decides
    before the hold kicks in, so it can't wait for .hero-calling) */
@@ -370,15 +515,22 @@ button.sketch-box:hover::before,
     display: flex;
     flex-direction: column;
     gap: 8px;
-    transition: transform 0.2s ease;
+    transition: transform 0.35s var(--spring);
 }
 
 .home-card.sketch-box {
     --sketch-inset: -8px;
 }
 
-.home-card:hover {
-    transform: translateY(-3px);
+/* picked up like paper: lift and tilt, each card its own way */
+@media (hover: hover) {
+    .home-card:hover {
+        transform: translateY(-5px) rotate(-0.8deg);
+    }
+
+    .home-card:nth-child(2):hover {
+        transform: translateY(-5px) rotate(0.8deg);
+    }
 }
 
 .home-card-img {
@@ -400,10 +552,17 @@ button.sketch-box:hover::before,
     line-height: normal;
 }
 
-/* card doodles, anchored bottom-right */
+/* card doodles, anchored bottom-right; they rock while their card is hovered */
 .card-doodle {
     position: absolute;
     pointer-events: none;
+    transform-origin: 50% 85%;
+}
+
+@media (hover: hover) {
+    .home-card:hover .card-doodle {
+        animation: rock 0.5s steps(1) infinite;
+    }
 }
 
 .memories-doodle {
@@ -500,13 +659,21 @@ button.sketch-box:hover::before,
     opacity: 1;
 }
 
-/* active tab inverts inside the drawn shape */
+/* active tab inverts inside the drawn shape. Hovered (as it still is right
+   after the click) it eases a little toward the box color instead of taking
+   the button hover tint: that tint is near the text color here, and in light
+   and dark it washed the text out */
 .timeline-tab-btn.sketch-box.active {
     color: var(--bg);
 }
 
 .timeline-tab-btn.sketch-box.active::before {
     background-color: var(--border-color);
+}
+
+.timeline-tab-btn.sketch-box.active:hover::before {
+    background-image: none;
+    background-color: color-mix(in srgb, var(--border-color) 80%, var(--card-bg));
 }
 
 .timeline-nav-list {
@@ -812,6 +979,24 @@ button.sketch-box:hover::before,
     margin: 0 auto 16px;
     text-align: center;
     padding: 6px 20px;
+    transition: transform 0.35s var(--spring);
+}
+
+/* not clickable, but they still react: tilt (alternating per section) and squish */
+@media (hover: hover) {
+    .fav-section-title:hover {
+        transform: rotate(2deg) scale(1.06);
+    }
+
+    /* :where keeps this from outranking the :active squish below */
+    :where(.fav-section:nth-of-type(even)) .fav-section-title:hover {
+        transform: rotate(-2deg) scale(1.06);
+    }
+}
+
+.fav-section-title:active {
+    transform: scale(0.96);
+    transition-duration: 0.06s;
 }
 
 .fav-section-title.sketch-box {
@@ -848,16 +1033,31 @@ button.sketch-box:hover::before,
     --sketch-fill: url('/static/svgs/Rightcarouselarrow-fill.svg');
 }
 
+/* arrows lean the way they point */
+@media (hover: hover) {
+    .carousel-prev:hover {
+        transform: translateX(-3px) scale(1.08);
+    }
+
+    .carousel-next:hover {
+        transform: translateX(3px) scale(1.08);
+    }
+}
+
+.carousel-btn:active {
+    transform: scale(0.9);
+}
+
 .brown .carousel-btn.sketch-box::after {
     background-color: black;
 }
 
-/* fades while carousel.js swaps the shown cards */
+/* fades while carousel.js swaps the shown cards. Not overflow: hidden, which
+   cropped the top border of a linked card lifting on hover */
 .carousel-track {
     position: relative;
     display: flex;
     gap: 16px;
-    overflow: hidden;
     flex: 1;
     min-width: 0;
     max-width: calc(3 * 280px + 2 * 16px);
@@ -865,6 +1065,7 @@ button.sketch-box:hover::before,
 }
 
 .fav-card {
+    position: relative;
     flex: 0 1 280px;
     min-width: 0;
     height: 352px;
@@ -874,7 +1075,7 @@ button.sketch-box:hover::before,
     background-color: var(--card-bg);
     border: 2px solid var(--border-color);
     border-radius: 12px;
-    transition: transform 0.2s ease;
+    transition: transform 0.35s var(--spring);
 }
 
 /* next card in from an arrow, preloading: invisible, out of flow, at a shown
@@ -894,8 +1095,23 @@ button.sketch-box:hover::before,
     cursor: pointer;
 }
 
-.fav-card.linked:hover {
-    transform: translateY(-3px);
+/* every card, linked or not, reacts like the home cards: lift and tilt,
+   alternating, and squish when pressed (a Spotify card tilts too while the
+   pointer is over its player) */
+@media (hover: hover) {
+    .fav-card:hover {
+        transform: translateY(-4px) rotate(-1deg);
+    }
+
+    /* :where keeps this from outranking the :active squish below */
+    .fav-card:where(:nth-child(even)):hover {
+        transform: translateY(-4px) rotate(1deg);
+    }
+}
+
+.fav-card:active {
+    transform: scale(0.97);
+    transition-duration: 0.06s;
 }
 
 .fav-card.spotify-card {
@@ -908,6 +1124,82 @@ button.sketch-box:hover::before,
     height: 100%;
     border: none;
     border-radius: 12px;
+    transition: opacity 0.4s ease;
+}
+
+/* until its player is ready (carousel.js), a Spotify card shows the
+   player's layout in plain shapes. Artist: logo, cover, name, "Top tracks",
+   Follow, play button, then three tracks on a darker band. Song (.track):
+   logo, big centered cover, title, artist, "Save on Spotify", play button.
+   The player fades in over it as the shapes fade out */
+.spotify-card.skeleton iframe {
+    opacity: 0;
+}
+
+.spotify-card::before,
+.spotify-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.spotify-card.skeleton::before,
+.spotify-card.skeleton::after {
+    opacity: 1;
+}
+
+.spotify-card::before {
+    --s: var(--skel-shape);
+    background:
+        radial-gradient(circle closest-side, var(--s) 95%, transparent) right 16px top 16px / 24px 24px,
+        linear-gradient(var(--s) 0 0) 16px 16px / 112px 112px,
+        linear-gradient(var(--s) 0 0) 144px 44px / calc(100% - 184px) 22px,
+        linear-gradient(var(--s) 0 0) 144px 80px / 64px 12px,
+        linear-gradient(var(--s) 0 0) 144px 104px / 76px 24px,
+        radial-gradient(circle closest-side, var(--s) 95%, transparent) right 16px top 138px / 46px 46px,
+        linear-gradient(var(--s) 0 0) 40px 222px / 50% 14px,
+        linear-gradient(var(--s) 0 0) 40px 244px / 30% 10px,
+        linear-gradient(var(--s) 0 0) right 20px top 224px / 36px 12px,
+        linear-gradient(var(--s) 0 0) 40px 274px / 50% 14px,
+        linear-gradient(var(--s) 0 0) 40px 296px / 30% 10px,
+        linear-gradient(var(--s) 0 0) right 20px top 276px / 36px 12px,
+        linear-gradient(var(--s) 0 0) 40px 326px / 50% 14px,
+        linear-gradient(var(--s) 0 0) 40px 348px / 30% 10px,
+        linear-gradient(var(--s) 0 0) right 20px top 328px / 36px 12px,
+        linear-gradient(color-mix(in srgb, var(--s) 45%, var(--img-bg)) 0 0) 0 196px / 100% 100%,
+        var(--img-bg);
+    background-repeat: no-repeat;
+}
+
+.spotify-card.track::before {
+    background:
+        radial-gradient(circle closest-side, var(--s) 95%, transparent) right 24px top 26px / 24px 24px,
+        linear-gradient(var(--s) 0 0) 50% 62px / 136px 136px,
+        linear-gradient(var(--s) 0 0) 16px 210px / calc(100% - 32px) 22px,
+        linear-gradient(var(--s) 0 0) 16px 240px / 70% 12px,
+        linear-gradient(var(--s) 0 0) 16px 264px / 128px 16px,
+        radial-gradient(circle closest-side, var(--s) 95%, transparent) right 26px top 281px / 46px 46px,
+        var(--img-bg);
+    background-repeat: no-repeat;
+}
+
+.spotify-card.skeleton::after {
+    animation: sheen 1.4s linear infinite;
+}
+
+/* hover tilt for a Spotify card: the page can't see the pointer once it's
+   over the player, so the clear ::after layer catches it on the way in
+   (hovering the card), then carousel.js's .pointer-in lets it through to
+   the player. The card stays hovered until the pointer is back on this page.
+   Mouse only: on touch it would swallow the first tap */
+@media (hover: hover) and (pointer: fine) {
+    .spotify-card:not(.pointer-in, .parked)::after {
+        pointer-events: auto;
+    }
 }
 
 .fav-card-img {
@@ -947,7 +1239,190 @@ button.sketch-box:hover::before,
 }
 
 
-/* ===== 8. responsive ===== */
+/* ===== 8. motion ===== */
+
+/* "boil": while hovered, a drawn box jitters through three poses at ~8fps, like
+   a cartoon line. Only the drawing (::before fill, ::after stroke) moves; the
+   content stays still. --boil is the swing: a small box needs more degrees to
+   move its corners the same ~1px as a big one */
+@keyframes boil {
+    0%   { transform: rotate(calc(var(--boil, 1.2deg) * -1)) translate(0.5px, -0.5px); }
+    33%  { transform: rotate(var(--boil, 1.2deg)) translate(-0.5px, 0.5px); }
+    67%  { transform: rotate(calc(var(--boil, 1.2deg) * -0.3)) translate(0.5px, 0.5px); }
+    100% { transform: rotate(calc(var(--boil, 1.2deg) * -1)) translate(0.5px, -0.5px); }
+}
+
+/* the navbar, hero and footer boil too, but only their drawing moves: the
+   pokemon (hero children between the two layers) and the social icons stay put */
+@media (hover: hover) {
+    :is(button.sketch-box, .card-button.sketch-box, .home-card, .page-title, .fav-section-title,
+        .navbar, .hero, .footer):hover::before,
+    :is(button.sketch-box, .card-button.sketch-box, .home-card, .page-title, .fav-section-title,
+        .navbar, .hero, .footer):hover::after {
+        animation: boil 0.36s steps(1) infinite;
+    }
+}
+
+/* every box sets its own swing (the pseudo layers inherit it), so a big box's
+   small value never reaches a button drawn inside it; specific values follow */
+.sketch-box {
+    --boil: 1.2deg;
+}
+
+.navbar {
+    --boil: 0.12deg;
+}
+
+.hero {
+    --boil: 0.1deg;
+}
+
+.footer {
+    --boil: 0.25deg;
+}
+
+.carousel-btn {
+    --boil: 3deg;
+}
+
+.home-card {
+    --boil: 0.35deg;
+}
+
+.page-title {
+    --boil: 0.8deg;
+}
+
+/* a hero pokemon's "!": pops up past full size, settles, holds, drops away.
+   translate(-50%, -100%) stands it on the point sprites.js gives */
+@keyframes notice {
+    0%   { opacity: 1; transform: translate(-50%, -100%) scale(0) rotate(-12deg); }
+    12%  { opacity: 1; transform: translate(-50%, -100%) scale(1.35) rotate(8deg); }
+    22%  { transform: translate(-50%, -100%) scale(0.9) rotate(-4deg); }
+    30%  { transform: translate(-50%, -100%) scale(1) rotate(0deg); }
+    82%  { opacity: 1; transform: translate(-50%, -100%) scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: translate(-50%, -80%) scale(0.6) rotate(0deg); }
+}
+
+/* the home card doodles, two stop-motion poses */
+@keyframes rock {
+    0%, 100% { transform: rotate(-4deg); }
+    50%      { transform: rotate(4deg) translateY(-2px); }
+}
+
+/* page changes cross-fade while the navbar stays put (Chrome, Edge, Safari;
+   Firefox just loads the page), unless reduced motion is on. The opt-in rule
+   is inline in base.html's <head>. The footer sits at a different height on
+   each page, so it fades with the rest */
+.navbar {
+    view-transition-name: navbar;
+}
+
+/* the new page fades in over the old one, held still underneath, rather
+   than the default two-way fade, whose layers add up and can come out
+   brighter than either page for a frame */
+@keyframes page-in {
+    from { opacity: 0; }
+}
+
+::view-transition-old(root) {
+    animation: none;
+}
+
+::view-transition-new(root) {
+    animation: page-in 0.25s ease both;
+    mix-blend-mode: normal;
+}
+
+/* theme switch (theme.js adds .theme-switching to <html>): a growing circle
+   reveals the new theme, so no cross-fade and no color transitions, and the
+   navbar joins the page snapshot so the circle covers it too */
+.theme-switching::view-transition-old(root),
+.theme-switching::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+.theme-switching .navbar {
+    view-transition-name: none;
+}
+
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+    transition: none !important;
+}
+
+/* loading skeletons: plain shapes stand in for what hasn't arrived, with a
+   sheen sweeping across them (the reduced-motion rule below stills it).
+   - html.skeleton (skeleton.js): the drawings are still loading 100ms after
+     the page is in, so every drawn box is a soft blank box and the outlines
+     and doodles wait out of sight, fading in once all have arrived. Loads
+     quicker than that, and prerendered pages, never show it
+   - img.skeleton (skeleton.js): that photo hasn't loaded yet
+   - .spotify-card.skeleton (carousel.js, shapes in 7. identity): its player
+     hasn't loaded yet */
+@keyframes sheen {
+    from { background-position: 100% 0; }
+    to   { background-position: 0 0; }
+}
+
+html.skeleton .sketch-box::before,
+html.skeleton .timeline-card-box,
+:is(.home-card-img, .timeline-image, .fav-card-img img).skeleton,
+.spotify-card::after {
+    background-image: linear-gradient(100deg, transparent 35%, var(--skel-sheen) 50%, transparent 65%);
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+}
+
+html.skeleton .sketch-box::before,
+html.skeleton .timeline-card-box,
+:is(.home-card-img, .timeline-image, .fav-card-img img).skeleton {
+    animation: sheen 1.4s linear infinite;
+}
+
+html.skeleton .sketch-box::before {
+    -webkit-mask: none;
+    mask: none;
+    border-radius: 16px;
+    background-color: var(--img-bg);
+}
+
+html.skeleton .carousel-btn::before {
+    border-radius: 50%;
+}
+
+.sketch-box::after,
+.doodle {
+    transition: opacity 0.3s ease;
+}
+
+html.skeleton .sketch-box::after,
+html.skeleton .doodle {
+    opacity: 0;
+}
+
+/* a closed memories box: the frame drawing is set inline by timeline.js,
+   hence !important to hold it back */
+html.skeleton .timeline-card-box {
+    border-radius: 30px;
+    background-color: var(--img-bg);
+    background-image: linear-gradient(100deg, transparent 35%, var(--skel-sheen) 50%, transparent 65%) !important;
+}
+
+/* reduced motion: no looping/hopping animations (page transitions are opted
+   into only without it, and theme.js skips its circle); hover tilts still apply */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+    }
+}
+
+
+/* ===== 9. responsive ===== */
 
 /* tablets and phones (the 768 is repeated in carousel.js and sprites.js) */
 @media (max-width: 768px) {
@@ -992,9 +1467,9 @@ button.sketch-box:hover::before,
         padding: 6px 12px;
     }
 
-    /* sized to keep the copy on one line */
+    /* sized to keep each line of the copy on one line */
     .footer {
-        padding: 14px 12px 10px;
+        padding: 18px 12px 12px;
         max-width: calc(100% - 24px);
     }
 
@@ -1010,6 +1485,11 @@ button.sketch-box:hover::before,
 
     .footer-copy {
         font-size: 11px;
+        white-space: normal;
+    }
+
+    .footer-copy span {
+        display: block;
     }
 
     /* home: one card per row, kept near its drawing's ~1.35:1 aspect */
@@ -1020,6 +1500,10 @@ button.sketch-box:hover::before,
 
     .hero h1 {
         font-size: 30px;
+    }
+
+    .hero-mark {
+        font-size: 24px;
     }
 
     .hero-sub {
