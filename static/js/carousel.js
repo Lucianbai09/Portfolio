@@ -1,10 +1,22 @@
 /* Identity page carousels: three cards across (one on phones), arrows cycle.
-   Every card is built up front and only shown/hidden; a Spotify iframe is
-   created the first time its card shows and then kept, since recreating it
-   would stop playback */
+   Every card is built up front and only shown/hidden. The card just past each
+   end of the view is "parked" (laid out but invisible, see .fav-card.parked)
+   so its Spotify iframe or lazy image has already loaded when an arrow reveals
+   it. A Spotify iframe is kept once created, since recreating it would stop
+   playback */
 (() => {
     // must match the 768px breakpoint in style.css
     const perView = () => (innerWidth <= 768 ? 1 : 3);
+    // parking starts after page load so the cards in view load first
+    let parking = false;
+
+    function addEmbed(card) {
+        const iframe = document.createElement('iframe');
+        iframe.src = card.dataset.embed + '?utm_source=generator';
+        iframe.setAttribute('scrolling', 'no');
+        iframe.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+        card.appendChild(iframe);
+    }
 
     function makeCard(item) {
         const card = document.createElement('div');
@@ -30,15 +42,13 @@
         c.cards.forEach((card, i) => {
             const slot = (i - c.pos + n) % n;
             const shown = slot < visible;
+            // the next card in from either arrow
+            const parked = parking && !shown && (slot === visible || slot === n - 1);
             card.style.order = shown ? slot : '';
-            card.style.display = shown ? '' : 'none';
-            if (shown && card.dataset.embed && !card.firstChild) {
-                const iframe = document.createElement('iframe');
-                iframe.src = card.dataset.embed + '?utm_source=generator';
-                iframe.setAttribute('scrolling', 'no');
-                iframe.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
-                card.appendChild(iframe);
-            }
+            card.style.display = shown || parked ? '' : 'none';
+            card.classList.toggle('parked', parked);
+            card.inert = !shown;
+            if ((shown || parked) && card.dataset.embed && !card.firstChild) addEmbed(card);
         });
     }
 
@@ -65,4 +75,8 @@
     });
 
     addEventListener('resize', () => carousels.forEach(show));
+    addEventListener('load', () => {
+        parking = true;
+        carousels.forEach(show);
+    });
 })();

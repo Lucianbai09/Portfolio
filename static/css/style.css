@@ -852,6 +852,7 @@ button.sketch-box:hover::before,
 
 /* fades while carousel.js swaps the shown cards */
 .carousel-track {
+    position: relative;
     display: flex;
     gap: 16px;
     overflow: hidden;
@@ -872,6 +873,19 @@ button.sketch-box:hover::before,
     border: 2px solid var(--border-color);
     border-radius: 12px;
     transition: transform 0.2s ease;
+}
+
+/* next card in from an arrow, preloading: invisible, out of flow, at a shown
+   card's size (one of three across, shrinking like flex 0 1 280px) and on
+   screen with them, so its embed loads and lays out for real */
+.fav-card.parked {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc((100% - 2 * 16px) / 3);
+    max-width: 280px;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .fav-card.linked {
@@ -1094,6 +1108,10 @@ button.sketch-box:hover::before,
     /* identity: one carousel card, centered */
     .carousel-track {
         justify-content: center;
+    }
+
+    .fav-card.parked {
+        width: 100%;
     }
 }
 

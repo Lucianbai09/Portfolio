@@ -20,7 +20,27 @@
         if (id === activeId) return;
         activeId = id;
         navLinks.forEach(link => link.classList.remove('active'));
-        linksFor(id).forEach(link => link.classList.add('active'));
+        linksFor(id).forEach(link => {
+            link.classList.add('active');
+            reveal(link);
+        });
+    }
+
+    // scroll the link's list (never the page) just enough to show it,
+    // bringing the year heading along when the link starts a year
+    function reveal(link) {
+        const list = link.parentElement;
+        if (list.hidden) return;
+        const prev = link.previousElementSibling;
+        const head = prev && prev.classList.contains('timeline-nav-year-link') ? prev : link;
+        const base = list.getBoundingClientRect().top - list.scrollTop; // rect -> list content y
+        const top = head.getBoundingClientRect().top - base;
+        const bottom = link.getBoundingClientRect().bottom - base;
+        if (top < list.scrollTop) {
+            list.scrollTo({ top, behavior: 'smooth' });
+        } else if (bottom > list.scrollTop + list.clientHeight) {
+            list.scrollTo({ top: bottom - list.clientHeight, behavior: 'smooth' });
+        }
     }
 
     // active = the last item whose top has crossed a line 35% down the
@@ -53,9 +73,11 @@
         setActive(items[idx].id);
     }
 
-    // centered in the viewport, but never up under the sticky navbar
+    // centered in the viewport, but never up under the sticky navbar; the
+    // list may have changed height (resize, tab switch), so re-show the link
     function centerNav() {
         nav.style.top = Math.max(90, (innerHeight - nav.offsetHeight) / 2) + 'px';
+        linksFor(activeId).forEach(reveal);
     }
 
     function showTab(tab) {
@@ -106,6 +128,25 @@
         for (let f = 1; f <= 4; f++) new Image().src = `/static/svgs/Boxframe${f}${suffix}.svg`;
     }
 
+    // a closing box shortens the page; scrolled to the bottom, the browser
+    // would drag everything (background too) down to the new end. Hold the
+    // height instead, and give it back once the freed space is off screen
+    const timeline = document.querySelector('.timeline');
+    const lastItem = items[items.length - 1];
+    function holdHeight() {
+        timeline.style.minHeight = `${timeline.offsetHeight}px`;
+    }
+    function releaseHeight() {
+        if (!timeline.style.minHeight) return;
+        const end = lastItem.getBoundingClientRect().bottom   // where the timeline would end
+            + parseFloat(getComputedStyle(lastItem).marginBottom)
+            + parseFloat(getComputedStyle(timeline).paddingBottom);
+        const freed = timeline.getBoundingClientRect().bottom - end;
+        const below = document.documentElement.scrollHeight - scrollY - innerHeight;
+        if (freed <= below + 1) timeline.style.minHeight = '';
+    }
+    addEventListener('scroll', releaseHeight, { passive: true });
+
     const boxes = [...document.querySelectorAll('.timeline-card')].map(card => {
         const overlay = card.querySelector('.timeline-card-box');
         let pinned = false; // opened by a click, so hover won't close it
@@ -118,10 +159,11 @@
             card.classList.toggle('lid-closed', f === 1);
         }
 
-        function animate(opening) {
+        function animate(opening, hold = true) {
             if (open === opening) return;
             open = opening;
             timers.forEach(clearTimeout);
+            if (!opening && hold) holdHeight();
             card.classList.toggle('box-open', opening);
             card.classList.add('box-art');
             // 0 = fully open: hide the drawing, show the real card
@@ -130,6 +172,7 @@
                 if (f) setFrame(f);
                 else card.classList.remove('box-art');
             }, i * STEP_MS));
+            timers.push(setTimeout(releaseHeight, seq.length * STEP_MS));
         }
 
         setFrame(1);
@@ -144,7 +187,7 @@
 
         return {
             isOpen: () => open,
-            setOpen(o) { pinned = o; animate(o); },
+            setOpen(o) { pinned = o; animate(o, false); },
             repaint() { if (card.classList.contains('box-art')) setFrame(+card.dataset.frame); },
         };
     });
@@ -156,6 +199,7 @@
     // the title opens every box, or closes them all when they're all open
     document.querySelector('.memories-title').addEventListener('click', () => {
         const openAll = boxes.some(box => !box.isOpen());
+        timeline.style.minHeight = ''; // too big a change to hold: let the page settle
         boxes.forEach(box => box.setOpen(openAll));
     });
 })();
