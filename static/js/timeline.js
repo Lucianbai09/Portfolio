@@ -126,9 +126,6 @@
     const SWING = 'cubic-bezier(0.45, 0, 0.55, 1)';
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-    // the flap drawing in each theme (style.css picks it): ready before a switch
-    for (const suffix of ['', '-light', '-dark']) new Image().src = `/static/svgs/Boxframe1${suffix}.svg`;
-
     // one box's open/close, as animations from shut (0) to open (TOTAL)
     function build(card) {
         const opt = { duration: TOTAL, fill: 'both' };

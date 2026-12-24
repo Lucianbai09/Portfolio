@@ -34,7 +34,7 @@
     {# page-change transition opt-in (see 8. motion in style.css). Inline, not in
        style.css: a cached image can make Chrome check the new page's styles
        before style.css arrives, and with no opt-in yet it cancels the transition #}
-    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; types: page; } }</style>
     {# hold the first frame until the whole page (scripts included, see
        #page-end) is in, so a page change fades into the finished page
        instead of an empty one #}

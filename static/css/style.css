@@ -96,7 +96,6 @@ body {
     background-size: contain;
     background-repeat: repeat-y;
     background-position: center top;
-    transition: 0.2s ease;
 }
 
 a,
@@ -832,7 +831,9 @@ button.sketch-box,
 /* the flaps: the closed-box drawing (Boxframe1, in the theme's colors) cut
    along its dashed seam, each hinged on its outer edge; they cover the
    card border too. Labels ride them, ~2.2x size since they're mostly seen
-   at scale(0.4). Swung past edge-on, a flap turns its back and is gone */
+   at scale(0.4). Swung past edge-on, a flap turns its back and is gone.
+   All three drawings stay on, the unused two at no size: a theme switch that
+   had to fetch its own would leave the boxes see-through for a moment */
 .timeline-flap {
     position: absolute;
     left: -2px;
@@ -841,17 +842,18 @@ button.sketch-box,
     z-index: 2;
     overflow: hidden;
     pointer-events: none;
-    background: url('/static/svgs/Boxframe1-light.svg') no-repeat;
-    background-size: 100% 200%;
+    background-image: url('/static/svgs/Boxframe1-light.svg'), url('/static/svgs/Boxframe1.svg'), url('/static/svgs/Boxframe1-dark.svg');
+    background-repeat: no-repeat;
+    background-size: 100% 200%, 0 0, 0 0;
     backface-visibility: hidden;
 }
 
 .brown .timeline-flap {
-    background-image: url('/static/svgs/Boxframe1.svg');
+    background-size: 0 0, 100% 200%, 0 0;
 }
 
 .dark .timeline-flap {
-    background-image: url('/static/svgs/Boxframe1-dark.svg');
+    background-size: 0 0, 0 0, 100% 200%;
 }
 
 .flap-top {
@@ -1447,9 +1449,9 @@ button.sketch-box,
 
 /* page changes cross-fade while the navbar stays put (Chrome, Edge, Safari;
    Firefox just loads the page), unless reduced motion is on. The opt-in rule
-   is inline in base.html's <head>. The footer sits at a different height on
-   each page, so it fades with the rest */
-.navbar {
+   is inline in base.html's <head>, and names these transitions "page". The
+   footer sits at a different height on each page, so it fades with the rest */
+html:active-view-transition-type(page) .navbar {
     view-transition-name: navbar;
 }
 
@@ -1460,32 +1462,16 @@ button.sketch-box,
     from { opacity: 0; }
 }
 
-::view-transition-old(root) {
-    animation: none;
-}
-
-::view-transition-new(root) {
+html:active-view-transition-type(page)::view-transition-new(root) {
     animation: page-in 0.25s ease both;
-    mix-blend-mode: normal;
 }
 
-/* theme switch (theme.js adds .theme-switching to <html>): a growing circle
-   reveals the new theme, so no cross-fade and no color transitions, and the
-   navbar joins the page snapshot so the circle covers it too */
-.theme-switching::view-transition-old(root),
-.theme-switching::view-transition-new(root) {
+/* no default cross-fade, for the theme switch either: theme.js reveals the
+   new theme in a growing circle, navbar included */
+::view-transition-old(root),
+::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
-}
-
-.theme-switching .navbar {
-    view-transition-name: none;
-}
-
-.theme-switching *,
-.theme-switching *::before,
-.theme-switching *::after {
-    transition: none !important;
 }
 
 /* loading skeletons: plain shapes stand in for what hasn't arrived, with a
