@@ -97,8 +97,6 @@
             setActive(id);
             scrollToItem(id);
         });
-        link.addEventListener('mouseenter', () => linksFor(id).forEach(l => l.classList.add('hover-highlight')));
-        link.addEventListener('mouseleave', () => linksFor(id).forEach(l => l.classList.remove('hover-highlight')));
     });
     document.querySelectorAll('.timeline-nav-year-link').forEach(link => {
         link.addEventListener('click', e => {
@@ -200,14 +198,14 @@
             }, () => {});
         }
 
-        card.addEventListener('mouseenter', () => { if (!pinned) animate(true); });
-        card.addEventListener('mouseleave', () => { if (!pinned) animate(false); });
+        // hover is the mouse's: a finger opens and shuts by tapping
+        const hover = opening => e => { if (e.pointerType !== 'touch' && !pinned) animate(opening); };
+        card.addEventListener('pointerenter', hover(true));
+        card.addEventListener('pointerleave', hover(false));
         card.addEventListener('click', e => {
             if (e.target.closest('a[href]')) {
                 // the image link only works once the box is fully open; while
-                // it's shut (or on its way) the click opens the box instead.
-                // A phone tap fires mouseenter right before click, so `open`
-                // is already true then: it has to be at rest too
+                // it's shut (or on its way) the click opens the box instead
                 if (open && !anims) return; // the link opens; the box stays
                 e.preventDefault();
                 pinned = true;

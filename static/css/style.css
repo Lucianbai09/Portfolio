@@ -186,9 +186,12 @@ button.sketch-box,
 }
 
 /* hover tint follows the drawn shape */
-button.sketch-box:hover::before,
-.card-button.sketch-box:hover::before {
-    background-image: linear-gradient(var(--btn-hover), var(--btn-hover));
+@media (hover: hover) {
+    button.sketch-box:hover::before,
+    .card-button.sketch-box:hover::before,
+    .memories-title:hover::before {
+        background-image: linear-gradient(var(--btn-hover), var(--btn-hover));
+    }
 }
 
 /* .doodle: a line drawing (--doodle) inked in the theme's line color */
@@ -556,7 +559,8 @@ button.sketch-box:hover::before,
     line-height: normal;
 }
 
-/* card doodles, anchored bottom-right; they rock while their card is hovered */
+/* card doodles, anchored bottom-right, shrinking with the card to stay clear
+   of its text; they rock while their card is hovered */
 .card-doodle {
     position: absolute;
     pointer-events: none;
@@ -573,16 +577,16 @@ button.sketch-box:hover::before,
     --doodle: url('/static/svgs/Memoriesdrawing.svg');
     right: 16px;
     bottom: 15px;
-    width: min(58%, 230px);
+    width: min(100% - 240px, 230px);
     aspect-ratio: 797 / 422;
 }
 
 /* floats more centered in its pocket than the memories one */
 .identity-doodle {
     --doodle: url('/static/svgs/Identitydrawing.svg');
-    right: 40px;
+    right: clamp(16px, 100% - 430px, 40px);
     bottom: 20px;
-    width: min(45%, 170px);
+    width: min(100% - 263px, 170px);
     aspect-ratio: 585 / 360;
 }
 
@@ -597,10 +601,6 @@ button.sketch-box:hover::before,
 
 .memories-title.sketch-box {
     --sketch-inset: -12px -6px;
-}
-
-.memories-title:hover::before {
-    background-image: linear-gradient(var(--btn-hover), var(--btn-hover));
 }
 
 .memories-layout {
@@ -717,8 +717,7 @@ button.sketch-box:hover::before,
 }
 
 .timeline-nav-link:hover,
-.timeline-nav-link.active,
-.timeline-nav-link.hover-highlight {
+.timeline-nav-link.active {
     opacity: 1;
     border-left-color: var(--border-color);
     background-color: var(--btn-hover);
@@ -940,7 +939,7 @@ button.sketch-box:hover::before,
     overflow: hidden;
 }
 
-/* worst case today is 6 lines (a ~100-character description in the
+/* worst case today is 6 lines (a ~130-character description in the
    narrowest two-column card, 769px wide screens); 7 is only a safety net */
 .timeline-card .timeline-desc {
     font-size: 15px;
@@ -955,6 +954,8 @@ button.sketch-box:hover::before,
     flex-shrink: 1;
     height: 160px;
     min-height: 0;
+    border-radius: 10px;
+    background-color: var(--img-bg); /* fills what the picture leaves empty */
     transition: transform 0.35s var(--spring);
 }
 
@@ -962,24 +963,13 @@ button.sketch-box:hover::before,
     cursor: pointer;
 }
 
-.timeline-image {
+.timeline-image,
+.timeline-doodle {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    border-radius: 10px;
-    background-color: var(--img-bg);
-}
-
-.timeline-doodle {
-    width: 100%;
-    height: 100%;
-}
-
-/* the photos' backing box, on the link: the drawing's own background is its ink */
-.timeline-image-link:has(.timeline-doodle) {
-    border-radius: 10px;
-    background-color: var(--img-bg);
+    border-radius: inherit;
 }
 
 /* "visit" on an image that links somewhere: always there (phones have no
@@ -1303,8 +1293,8 @@ button.sketch-box:hover::before,
 /* a description over two lines (.long, set by carousel.js) is cut there with a
    "...more" button. Expanding grows it by --grow while the info block's top
    margin shrinks by the same, so the text slides up over the photo and the
-   photo itself stays put */
-/* --line: tall enough that the l of "less" clears a g or y in the line above */
+   photo itself stays put. --line: tall enough that the l of "less" clears a
+   g or y in the line above */
 .fav-card-desc {
     --line: 1.5em;
     position: relative;

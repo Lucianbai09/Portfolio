@@ -47,7 +47,7 @@
             const d = ctx.getImageData(0, 0, aw, ah).data;
             // blank center = svg didn't rasterize -> keep the rect fallback
             if (d[((ah >> 1) * aw + (aw >> 1)) * 4 + 3]) alpha = d;
-        } catch (e) { }
+        } catch {}
     }
 
     function inside(x, y) {

@@ -5,13 +5,12 @@
    the Chinese. Reduced motion: a plain fade instead. */
 (() => {
     const brand = document.querySelector('.nav-brand');
-    if (!brand) return;
 
     const SVG = 'http://www.w3.org/2000/svg';
     const STAGGER_MS = 250;            // the tagline follows the name
     // the pen's pace: a base plus a little per pixel, so the longer line
     // takes longer rather than going faster (about 0.5s for either)
-    const scribbleMs = (w) => 300 + 1.6 * w;
+    const scribbleMs = w => 300 + 1.6 * w;
     const HOLD_MS = 100;               // the crossed-out line stays a moment
     const FADE_MS = 160, WRITE_MS = 380;
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +59,7 @@
         return { path, w };
     }
 
-    const done = (anim) => anim.finished.catch(() => {});
+    const done = anim => anim.finished.catch(() => {});
 
     // one line (name or tagline) and the language it shows
     function line(el) {
@@ -132,7 +131,7 @@
         try { sessionStorage.setItem('brand-zh', hovered ? '1' : ''); } catch {}
     }
 
-    brand.addEventListener('pointerenter', (e) => {
+    brand.addEventListener('pointerenter', e => {
         if (e.pointerType === 'touch') return;  // a tap just goes home
         hovered = true;
         update();
@@ -165,7 +164,7 @@
             tagline.jump('zh');
         }
         if (hovered) {
-            addEventListener('pointermove', (e) => {
+            addEventListener('pointermove', e => {
                 if (hovered && !brand.contains(e.target)) {
                     hovered = false;
                     update();
@@ -177,5 +176,5 @@
     // a prerendered page runs this before it is shown: wait until it is
     if (document.prerendering) document.addEventListener('prerenderingchange', restore, { once: true });
     else restore();
-    addEventListener('pageshow', (e) => { if (e.persisted) restore(); });
+    addEventListener('pageshow', e => { if (e.persisted) restore(); });
 })();

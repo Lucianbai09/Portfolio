@@ -30,6 +30,8 @@
         iframe?.parentElement.classList.remove('skeleton');
     });
 
+    const esc = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+
     function makeCard(item) {
         const card = document.createElement('div');
         card.className = 'fav-card';
@@ -49,13 +51,12 @@
             card.classList.add('linked');
             card.addEventListener('click', () => window.open(item.link, '_blank'));
         }
-        const img = item.image ? `<img src="/static/images/${item.image}" alt="${item.name}" loading="lazy">` : '';
         const sub = item.description
-            ? `<div class="fav-card-desc"><div class="fav-card-sub"><span>${item.description}</span></div>`
+            ? `<div class="fav-card-desc"><div class="fav-card-sub"><span>${esc(item.description)}</span></div>`
                 + '<button class="fav-card-more" aria-expanded="false">...more</button></div>'
             : '';
-        card.innerHTML = `<div class="fav-card-img">${img}</div>`
-            + `<div class="fav-card-info"><div class="fav-card-title">${item.name}</div>${sub}</div>`;
+        card.innerHTML = `<div class="fav-card-img"><img src="/static/images/${item.image}" alt="${esc(item.name)}" loading="lazy"></div>`
+            + `<div class="fav-card-info"><div class="fav-card-title">${esc(item.name)}</div>${sub}</div>`;
         // the whole description toggles, not only the small button in it
         card.querySelector('.fav-card-desc')?.addEventListener('click', e => {
             if (!card.classList.contains('long')) return;

@@ -81,15 +81,14 @@
     {# Chrome/Edge: the other pages' HTML is fetched up front, and hovering
        (or pressing) a link to one loads it fully out of sight, so the click
        shows it finished. theme.js re-applies a theme changed in the meantime #}
+    {% set other_pages -%}
+    {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/static/*"}},
+             {"not": {"href_matches": {{ request.path | tojson }}}},
+             {"not": {"selector_matches": "[target=_blank], [href^='#']"}}]}
+    {%- endset %}
     <script type="speculationrules">
-    {"prefetch":  [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/static/*"}},
-                                      {"not": {"href_matches": {{ request.path | tojson }}}},
-                                      {"not": {"selector_matches": "[target=_blank], [href^='#']"}}]},
-                    "eagerness": "eager"}],
-     "prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/static/*"}},
-                                      {"not": {"href_matches": {{ request.path | tojson }}}},
-                                      {"not": {"selector_matches": "[target=_blank], [href^='#']"}}]},
-                    "eagerness": "moderate"}]}
+    {"prefetch":  [{"where": {{ other_pages }}, "eagerness": "eager"}],
+     "prerender": [{"where": {{ other_pages }}, "eagerness": "moderate"}]}
     </script>
     <script src="{{ url_for('static', filename='js/skeleton.js') }}"></script>
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>

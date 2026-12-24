@@ -30,8 +30,8 @@
     // the classic rubber band: gives easily at first, then less and less.
     // pull: finger travel up past the bottom (px); the page moves up by less
     const K = 0.55;
-    const stretch = (pull) => -(1 - 1 / (pull * K / innerHeight + 1)) * innerHeight;
-    const unstretch = (offset) => (1 / (1 - Math.min(-offset / innerHeight, 0.9)) - 1) * innerHeight / K;
+    const stretch = pull => -(1 - 1 / (pull * K / innerHeight + 1)) * innerHeight;
+    const unstretch = offset => (1 / (1 - Math.min(-offset / innerHeight, 0.9)) - 1) * innerHeight / K;
 
     let pull = 0;
     let springs = [];           // running spring-backs / bounces
@@ -45,13 +45,13 @@
         const offset = stretch(pull);
         pull = 0;
         place(0);
-        if (offset) springs = movers().map((el) => el.animate({ translate: [`0 ${offset}px`, '0 0'] },
+        if (offset) springs = movers().map(el => el.animate({ translate: [`0 ${offset}px`, '0 0'] },
             { duration: 500, easing: 'cubic-bezier(.3, 1.3, .55, 1)' }));
     }
 
     // a fling arriving at the bottom: carries on a little past it, then back
     function bounce(offset) {
-        springs = movers().map((el) => el.animate([
+        springs = movers().map(el => el.animate([
             { translate: '0 0', easing: 'cubic-bezier(.2, .7, .4, 1)' },
             { translate: `0 ${offset}px`, offset: 0.3, easing: 'cubic-bezier(.4, 0, .4, 1)' },
             { translate: '0 0' },
@@ -60,10 +60,10 @@
 
     // a finger landing mid-spring catches the page where it is
     function catchSpring() {
-        if (!springs.some((a) => a.playState === 'running')) return 0;
+        if (!springs.some(a => a.playState === 'running')) return 0;
         const t = getComputedStyle(document.querySelector('body > .page')).translate;
         const offset = t === 'none' ? 0 : parseFloat(t.split(' ')[1] || '0');
-        springs.forEach((a) => a.cancel());
+        springs.forEach(a => a.cancel());
         springs = [];
         place(offset);
         return offset;
@@ -83,7 +83,7 @@
     // though scrolling into the bottom and on still stretches) or 'off'
     let mode = null, touching = false, x0 = 0, y0 = 0, lastY = 0;
 
-    addEventListener('touchstart', (e) => {
+    addEventListener('touchstart', e => {
         touching = true;
         if (e.touches.length > 1) {             // a pinch
             mode = 'off';
@@ -101,7 +101,7 @@
         }
     }, { passive: true });
 
-    addEventListener('touchmove', (e) => {
+    addEventListener('touchmove', e => {
         if (mode === 'off' || e.touches.length > 1) return;
         if (e.defaultPrevented) {               // claimed by something else
             mode = 'off';
