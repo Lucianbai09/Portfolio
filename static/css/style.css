@@ -792,7 +792,7 @@ button.sketch-box:hover::before,
     flex-direction: column;
     gap: 4px;
     height: 300px;
-    padding: 10px 14px;
+    padding: 13px 18px 12px; /* keeps the title out of the round corner */
     margin-bottom: -180px;
     color: var(--text);
     background-color: var(--card-bg);
@@ -807,6 +807,7 @@ button.sketch-box:hover::before,
     transform: scale(1);
     margin-bottom: 0;
     z-index: 2;
+    cursor: default; /* open, the hand is left to the image link */
 }
 
 /* on its way open or shut: over the neighbours, flaps and all */
@@ -948,11 +949,17 @@ button.sketch-box:hover::before,
 }
 
 .timeline-image-link {
+    position: relative;
     display: block;
     margin-top: auto;
     flex-shrink: 1;
     height: 160px;
     min-height: 0;
+    transition: transform 0.35s var(--spring);
+}
+
+.timeline-image-link[href] {
+    cursor: pointer;
 }
 
 .timeline-image {
@@ -967,6 +974,63 @@ button.sketch-box:hover::before,
 .timeline-doodle {
     width: 100%;
     height: 100%;
+}
+
+/* the photos' backing box, on the link: the drawing's own background is its ink */
+.timeline-image-link:has(.timeline-doodle) {
+    border-radius: 10px;
+    background-color: var(--img-bg);
+}
+
+/* "visit" on an image that links somewhere: always there (phones have no
+   hover), and inverted while the image is hovered */
+.visit-tag {
+    position: absolute;
+    right: 9px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.3;
+    color: var(--text);
+    transition: transform 0.35s var(--spring);
+}
+
+.visit-tag.sketch-box {
+    --sketch-inset: -2px;
+}
+
+.visit-tag svg {
+    width: 11px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+    .box-open .timeline-image-link[href]:hover {
+        transform: rotate(-1deg) scale(1.02);
+    }
+
+    .box-open .timeline-image-link[href]:hover .visit-tag {
+        color: var(--bg);
+        transform: rotate(-3deg) scale(1.12);
+    }
+
+    .box-open .timeline-image-link[href]:hover .visit-tag::before {
+        background-color: var(--border-color);
+    }
+}
+
+.box-open .timeline-image-link[href]:active {
+    transform: scale(0.97);
+    transition-duration: 0.06s;
 }
 
 
@@ -1224,6 +1288,10 @@ button.sketch-box:hover::before,
     flex-direction: column;
     gap: 4px;
     flex-shrink: 0;
+    /* opaque and above the photo, which it slides over when expanded */
+    position: relative;
+    background-color: var(--card-bg);
+    transition: margin-top 0.3s ease;
 }
 
 .fav-card-title {
@@ -1232,12 +1300,87 @@ button.sketch-box:hover::before,
     line-height: 1.2;
 }
 
-.fav-card-sub {
+/* a description over two lines (.long, set by carousel.js) is cut there with a
+   "...more" button. Expanding grows it by --grow while the info block's top
+   margin shrinks by the same, so the text slides up over the photo and the
+   photo itself stays put */
+/* --line: tall enough that the l of "less" clears a g or y in the line above */
+.fav-card-desc {
+    --line: 1.5em;
+    position: relative;
     font-size: 14px;
-    opacity: 0.6;
-    white-space: nowrap;
+    line-height: var(--line);
+}
+
+/* faded by color, not opacity: Chrome shaves the tail off a last-line g or y
+   when the text is an opacity layer */
+.fav-card-sub {
+    color: color-mix(in srgb, var(--text) 60%, transparent);
+    overflow-wrap: anywhere;
+}
+
+.long .fav-card-desc {
+    height: calc(2 * var(--line));
     overflow: hidden;
-    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: height 0.3s ease;
+}
+
+.long.expanded .fav-card-info {
+    margin-top: calc(-1 * var(--grow));
+}
+
+.long.expanded .fav-card-desc {
+    height: calc(2 * var(--line) + var(--grow));
+}
+
+/* room for "less" at the end of the last line: if the last word would run into
+   it, that word wraps down beside it instead */
+.long .fav-card-sub span {
+    padding-right: 2.9em;
+}
+
+/* a very long one scrolls */
+.long.expanded .fav-card-sub {
+    max-height: calc(2 * var(--line) + var(--grow));
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+/* sits on the end of the last line, fading out the text under it */
+.fav-card-more {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 0 0 2em;
+    border: none;
+    border-radius: 0;
+    background: linear-gradient(to right, transparent, var(--card-bg) 1.6em);
+    font-size: inherit;
+    font-weight: bold;
+    line-height: inherit;
+}
+
+.long .fav-card-more {
+    display: block;
+}
+
+/* "less" has its own room, so only a sliver of fade (for text scrolling by) */
+.expanded .fav-card-more {
+    padding-left: 0.8em;
+    background: linear-gradient(to right, transparent, var(--card-bg) 0.6em);
+}
+
+/* no button tilt or squish: its background would slide off the text it hides */
+.fav-card-more:is(:hover, :active) {
+    transform: none;
+}
+
+@media (hover: hover) {
+    .long .fav-card-desc:hover .fav-card-more {
+        text-decoration: underline;
+    }
 }
 
 

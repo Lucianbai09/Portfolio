@@ -1,6 +1,6 @@
 from flask import Flask, render_template
 
-from data import favourites, hobbies, timeline
+from data import favourites, hobbies, takes, timeline
 
 app = Flask(__name__)
 
@@ -17,7 +17,7 @@ def memories():
 
 @app.route("/identity")
 def identity():
-    return render_template("identity.html", favourites=favourites, hobbies=hobbies)
+    return render_template("identity.html", favourites=favourites, hobbies=hobbies, takes=takes)
 
 
 @app.route("/favicon.ico")

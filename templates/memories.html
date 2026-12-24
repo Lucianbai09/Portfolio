@@ -58,6 +58,11 @@
                     {% else %}
                     <img src="{{ src }}" alt="{{ item.title }}" class="timeline-image" loading="lazy">
                     {% endif %}
+                    {% if item.link %}
+                    <span class="visit-tag sketch-box" {{ sketch('Tabsbox2') }}>visit
+                        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 10C4.5 7.4 7 5 9.8 2.3M4.2 2.5C6.2 2 8 2.1 9.9 2.1C9.9 4 10 5.8 9.6 7.8"/></svg>
+                    </span>
+                    {% endif %}
                 </a>
                 {% endif %}
 

@@ -50,10 +50,45 @@
             card.addEventListener('click', () => window.open(item.link, '_blank'));
         }
         const img = item.image ? `<img src="/static/images/${item.image}" alt="${item.name}" loading="lazy">` : '';
-        const sub = item.description ? `<div class="fav-card-sub">${item.description}</div>` : '';
+        const sub = item.description
+            ? `<div class="fav-card-desc"><div class="fav-card-sub"><span>${item.description}</span></div>`
+                + '<button class="fav-card-more" aria-expanded="false">...more</button></div>'
+            : '';
         card.innerHTML = `<div class="fav-card-img">${img}</div>`
             + `<div class="fav-card-info"><div class="fav-card-title">${item.name}</div>${sub}</div>`;
+        // the whole description toggles, not only the small button in it
+        card.querySelector('.fav-card-desc')?.addEventListener('click', e => {
+            if (!card.classList.contains('long')) return;
+            e.stopPropagation(); // a linked card would open its link
+            expand(card, !card.classList.contains('expanded'));
+        });
         return card;
+    }
+
+    function expand(card, open) {
+        const more = card.querySelector('.fav-card-more');
+        if (!more) return;
+        card.classList.toggle('expanded', open);
+        more.textContent = open ? 'less' : '...more';
+        more.setAttribute('aria-expanded', open);
+    }
+
+    // does the description run past two lines, and if so how much further does
+    // it open (--grow): all of it, but never so far that the text covers more
+    // than 3/4 of the card
+    function measure(card) {
+        const desc = card.querySelector('.fav-card-desc');
+        if (!desc || !desc.offsetWidth) return;
+        const line = parseFloat(getComputedStyle(desc).lineHeight);
+        const sub = desc.firstChild, text = sub.firstChild;
+        text.style.paddingRight = 0; // without the room .long makes for "less"
+        const long = sub.scrollHeight > 2.5 * line;
+        text.style.paddingRight = '';
+        card.classList.toggle('long', long);
+        if (!long) return expand(card, false);
+        const rest = desc.parentElement.offsetHeight - desc.offsetHeight; // title, padding
+        const most = card.clientHeight * 0.75 - rest;
+        card.style.setProperty('--grow', Math.min(sub.scrollHeight, most) - 2 * line + 'px');
     }
 
     function show(c) {
@@ -68,7 +103,9 @@
             card.classList.toggle('parked', parked);
             card.inert = !shown;
             if ((shown || parked) && card.dataset.embed && !card.firstChild) addEmbed(card);
+            if (!shown) expand(card, false);
         });
+        c.cards.forEach(measure);
     }
 
     // fade out, swap, fade in (the track's 0.15s opacity transition)
@@ -94,6 +131,8 @@
     });
 
     addEventListener('resize', () => carousels.forEach(show));
+    // the lines break elsewhere once the drawn font replaces the fallback
+    document.fonts.ready.then(() => carousels.forEach(c => c.cards.forEach(measure)));
     addEventListener('load', () => {
         parking = true;
         carousels.forEach(show);

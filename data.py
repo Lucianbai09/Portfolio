@@ -48,7 +48,7 @@ timeline = [
         "year": "2025",
         "title": "Webtoon Tracker",
         "category": "Project",
-        "description": "My first web app, a Webtoon chapter and status tracking platform. Built with Flask (Jinja2), SQLite, HTML, and CSS.",
+        "description": "My first web app, a manhwa/manga chapter and status tracking platform. Built with Flask (Jinja2), SQLite, HTML, and CSS.",
         "image": "webtoon_timeline.webp",
         "link": "https://github.com/Lucianbai09/Webtoon-App",
     },
@@ -58,7 +58,7 @@ timeline = [
         "category": "Project",
         "description": "First physical project, built a motorized couch go-kart, combination of physical engineering and programming.",
         "image": "couch_timeline.webp",
-        "link": "https://www.instagram.com/berczy_ultimate",
+        "link": "https://young-sparks-stem.vercel.app/couch.html",
     },
     {
         "year": "2025-2026",
@@ -83,7 +83,7 @@ timeline = [
         "category": "Competition",
         "description": "Placed 5th nationally solo with Locally, a web app for finding local businesses (Flask + PostgreSQL).",
         "image": "fblc_timeline.webp",
-        "link": "https://fblc.ca/coding-and-programming",
+        "link": "https://fblc-business-project.vercel.app/",
     },
     {
         "year": "2026",
@@ -91,7 +91,7 @@ timeline = [
         "category": "Experience",
         "description": "Hosted a hands on STEM workshop for 25+ children in collaboration with Minds In Motion STEM INC.",
         "image": "workshop_timeline.webp",
-        "link": "https://www.instagram.com/berczy_ultimate",
+        "link": "https://young-sparks-stem.vercel.app/workshop.html",
     },
     {
         "year": "2026",
@@ -103,7 +103,7 @@ timeline = [
     },
     {
         "year": "2026-present",
-        "title": "Flask Portfolio Website",
+        "title": "Portfolio Website",
         "category": "Project",
         "description": "Created a personal portfolio website using Flask (Jinja2), JavaScript, HTML and CSS.",
         "image": "drawing_timeline.png",
@@ -120,32 +120,40 @@ timeline = [
     },
     {
         "year": "2026",
-        "title": "Nokia Future Tech Summer Internship",
+        "title": "Nokia Future Tech Internship",
         "category": "Experience",
-        "description": "Selected for Nokia's Future Tech summer internship program.",
-        "image": "nokia_timeline.webp",
+        "description": "Analyzed corporate data and business processes across the CPO lifecycle. Built a Power BI dashboard tracking progress and KPIs.",
+        "image": "nokia_certificate_timeline.webp",
         "link": "https://www.nokia.com/careers/our-locations/canada/students-and-graduates/future-tech-summer-internship/",
     },
     {
         "year": "2026",
         "title": "Frisbee Launcher",
         "category": "Project",
-        "description": "Built a frisbee launcher from a motorized, treaded scooter wheel, controlled by phone over Bluetooth (ESP32).",
+        "description": "Built a frisbee launcher from a motorized scooter wheel controlled by phone over Bluetooth (ESP32).",
         "image": "frisbee_launcher.webp",
     },
     {
         "year": "2026",
         "title": "Waste Wise",
         "category": "Project",
-        "description": "Built AI trash sorting website (HTML/CSS/JS + Flask + Gemini), winning most impact at JecHacks 2026.",
+        "description": "Built an AI trash sorting website (HTML/CSS/JS, Flask, Gemini), winning most impact at JecHacks 2026.",
         "image": "waste_wise_timeline.webp",
         "link": "https://waste-wise-snowy.vercel.app/",
     },
     {
+            "year": "2026",
+            "title": "Cove",
+            "category": "Project",
+            "description": "Built an addiction tracker (HTML/CSS/JS, Flask, PostgreSQL) for LarpHacks 2026 that lets users log/post their progress.",
+            "image": "covelogo.webp",
+            "link": "https://covelarphacks.vercel.app/",
+        },
+    {
         "year": "2026-present",
         "title": "DECA Regional Champion",
         "category": "Competition",
-        "description": "ETDM Regional Champion. ICDC qualifier through the Stock Market Game, placing 10th in NA.",
+        "description": "ETDM Regional Champion. ICDC qualifier through the Stock Market Game, placing 10th NA.",
         "image": "deca_timeline.webp",
         "link": "https://deca.ca/v2/about-regionals/",
     },
@@ -154,9 +162,18 @@ timeline = [
 # identity page carousels: image cards (link optional) and Spotify embeds
 hobbies = [
     {"name": "Chess", "description": "I'm rly a thinker", "image": "chess.webp", "link": "https://www.chess.com/member/lucianbai0808"},
-    {"name": "Ultimate Frisbee", "description": "Best sport ever", "image": "frisbee1.webp"},
+    {"name": "Ultimate Frisbee", "description": "This my sport", "image": "frisbee1.webp"},
     {"name": "Piano", "description": "This my thing", "image": "piano.webp"},
-    {"name": "Guitar", "description": "This kinda my thing", "image": "guitar2.webp"},
+    {"name": "Guitar", "description": "Lowkey haven't played in a while", "image": "guitar2.webp"},
+]
+
+# things eaten or done lately, newest first (new entries go at the top)
+takes = [
+    {"name": "Pork Shakshouka", "description": "7.4 - Dec. 20 @A Corner Cafe, first time trying it and it was okay, nothing crazy, good but would never crave it", "image": "dec_20_shakshouka.webp"},
+    {"name": "Mr. P's butter chicken", "description": "8.0 - Dec. 18 @rm. 248, Better than Ambiyan and it's the thought that counts, goated Mr. P", "image": "dec_18_mr.p_potluck.webp"},
+    {"name": "Pasta + Garlic Bread", "description": "8.4 - Dec. 9 @Jonathan's crib, frozen garlic bread from Freshco + beef and tomato pasta I made w Justin, recipe made by Claude with ingredients we had", "image": "dec_9_pasta.webp"},
+    {"name": "AYCE Sushi", "description": "7.7 - Nov. 30 @Ichiban, still hate raw fish and sweet rolls were eugh but lowkey sushi's been growing on me, goated waiter & friends", "image": "nov_30_ichiban.webp"},
+    {"name": "AYCE K-BBQ", "description": "8.8 - Nov. 16 @Gyubee, cope after math test, highkey bussin', K-BBQ after a while is so good", "image": "nov_16_kbbq.webp"},
 ]
 
 favourites = {
@@ -177,13 +194,6 @@ favourites = {
         {"name": "Castle in Hollywood - Laufey", "link": "https://open.spotify.com/track/3zTnSPti5JjNsowJH4SS3u"},
         {"name": "Cold Water - Major Lazer (ft. Justin Bieber & MØ)", "link": "https://open.spotify.com/track/7zsXy7vlHdItvUSH8EwQss"},
         {"name": "I KNOW ? - Travis Scott", "link": "https://open.spotify.com/track/6wsqVwoiVH2kde4k4KKAFU"},
-    ],
-    "food": [
-        {"name": "The Alley", "description": "Brown Sugar Deerioca Milk", "image": "alleygoto.jpg", "link": "https://www.the-alley.ca/images/menu/TA_Menu_2026-03_English.pdf"},
-        {"name": "Coco", "description": "Bubble Gaga", "image": "cocogoto.avif", "link": "https://cocobubbletea.com/fruit-tea"},
-        {"name": "Dominoes", "description": "Deluxe (stuffed crust if i'm rich)", "image": "dominoesgoto.webp", "link": "https://www.dominos.ca/en/pages/order/menu#!/menu/category/all/"},
-        {"name": "McDonald's", "description": "$5 McDouble Meal Deal", "image": "mcdonaldsgoto.avif", "link": "https://www.mcdonalds.com/us/en-us/meal/5-dollar-mcdouble-meal.html"},
-        {"name": "Tim Hortons", "description": "Bacon Farmers Wrap", "image": "timhortonsgoto.webp", "link": "https://timhortons.co.th/product/farmers-wrap/"},
     ],
 }
 
